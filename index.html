@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="纯前端单机三国杀：身份局与单挑，22 名标准武将，无需联网。">
+<meta name="theme-color" content="#241812">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="三国杀">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='34' fill='%23241812'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%23d8b25c' stroke-width='8' stroke-linecap='round' stroke-dasharray='340 58' transform='rotate(-35 90 90)'/%3E%3Ctext x='90' y='116' font-size='78' text-anchor='middle' fill='%23d8b25c' font-family='serif'%3E殺%3C/text%3E%3C/svg%3E">
+<title>三国杀 · 单机</title>
+<style>
+:root{
+  --wood:#241812; --wood2:#3a2718; --gold:#d8b25c; --gold2:#8f6f2e;
+  --paper:#f2e6cc; --ink:#2b1f14; --red:#a8332a; --black:#26221e;
+  --shu:#4c8c3f; --wei:#3b6ea8; --wu:#c0392b; --qun:#7a6a5a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  font-family:"Kaiti SC","STKaiti","KaiTi","Songti SC",serif;
+  background:
+    radial-gradient(ellipse at 50% 0%, #4a3423 0%, #241812 60%, #170f0a 100%);
+  color:var(--paper); overflow:hidden; user-select:none;
+}
+#app{
+  height:100vh; height:100dvh; display:flex; flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.hidden{display:none!important}
+
+/* ---------- 开场 ---------- */
+#startScreen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px}
+#startScreen h1{font-size:56px;letter-spacing:18px;color:var(--gold);text-shadow:0 0 18px rgba(216,178,92,.35);border-bottom:2px solid var(--gold2);padding:0 0 12px 18px}
+.sub{opacity:.65;letter-spacing:4px;font-size:15px}
+#generalPick{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:900px}
+.gcard{
+  width:170px;padding:14px;border-radius:8px;cursor:pointer;
+  background:linear-gradient(160deg,#5a4128,#2e2013);
+  border:2px solid var(--gold2);transition:.18s;text-align:center;
+}
+.gcard:hover{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.gcard .gname{font-size:26px;color:var(--gold);letter-spacing:3px}
+.gcard .gmeta{font-size:12px;opacity:.7;margin:4px 0 8px}
+.gcard .gskill{font-size:12px;line-height:1.5;text-align:left;opacity:.9}
+.gcard .gskill b{color:var(--gold)}
+
+/* ---------- 桌面 ---------- */
+#game{flex:1;display:flex;flex-direction:column;min-height:0}
+#topRow{display:flex;gap:10px;justify-content:center;padding:10px 10px 4px;flex-wrap:wrap}
+.seat{
+  width:172px;border:2px solid #6b5233;border-radius:8px;padding:7px 8px;
+  background:linear-gradient(165deg,#43301c,#241811);position:relative;transition:.15s;
+}
+.seat.turn{border-color:var(--gold);box-shadow:0 0 16px rgba(216,178,92,.5)}
+.seat.dead{filter:grayscale(1);opacity:.45}
+.seat.selectable{cursor:pointer;border-color:#67c06a;box-shadow:0 0 12px rgba(103,192,106,.6)}
+.seat.selected{border-color:#ffe27a;box-shadow:0 0 18px #ffe27a}
+.seat.target{animation:flash .5s 2}
+@keyframes flash{50%{background:#7a2a22}}
+.seat .row1{display:flex;align-items:center;gap:6px}
+.gname2{font-size:18px;color:var(--gold);letter-spacing:1px}
+.force{font-size:11px;padding:1px 5px;border-radius:3px;color:#fff}
+.f-shu{background:var(--shu)}.f-wei{background:var(--wei)}.f-wu{background:var(--wu)}.f-qun{background:var(--qun)}
+.roleTag{font-size:11px;padding:1px 5px;border-radius:3px;border:1px solid var(--gold2);color:var(--gold);margin-left:auto}
+.hpbar{display:flex;gap:2px;margin:4px 0}
+.hp{width:9px;height:14px;border-radius:2px;background:#4a4a4a;border:1px solid #222}
+.hp.on{background:linear-gradient(180deg,#e8d98a,#c9a13c)}
+.hp.low{background:linear-gradient(180deg,#ef8a7a,#b03225)}
+.seat .info{font-size:11.5px;opacity:.85;line-height:1.55}
+.eqline{font-size:11px;color:#c9e6a8}
+.judgeline{font-size:11px;color:#e6b0a8}
+.handcount{color:var(--gold)}
+
+#center{flex:1;display:flex;min-height:0;gap:10px;padding:4px 12px}
+#log{
+  flex:1;overflow-y:auto;font-size:13px;line-height:1.7;padding:8px 12px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(216,178,92,.25);border-radius:6px;
+}
+#log div{border-bottom:1px dashed rgba(255,255,255,.06);padding:1px 0}
+.lg-hl{color:var(--gold)}
+.lg-dmg{color:#ff9c8a}
+.lg-sys{color:#8fd0ff}
+.lg-skill{color:#b9ff9c}
+#centerRight{width:200px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+#lastCardBox{min-height:104px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#deckInfo{font-size:12px;opacity:.7;text-align:center}
+
+/* ---------- 牌 ---------- */
+.card{
+  width:64px;height:90px;border-radius:6px;background:linear-gradient(160deg,#fdf5e2,#e3d2ae);
+  color:var(--ink);border:1px solid #b39a68;position:relative;flex:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.5);font-family:"Kaiti SC",serif;
+  display:flex;align-items:center;justify-content:center;transition:.13s;
+}
+.card .cname{font-size:17px;font-weight:bold;writing-mode:vertical-rl;letter-spacing:1px;line-height:1}
+.card .cs{position:absolute;top:2px;left:4px;font-size:12px;line-height:1.05;text-align:center}
+.card .ctype{position:absolute;bottom:2px;right:4px;font-size:10px;opacity:.6}
+.card.red{color:var(--red)}
+.card.black{color:var(--black)}
+#hand .card{cursor:default}
+#hand .card.pick{cursor:pointer}
+#hand .card.pick:hover{transform:translateY(-10px)}
+#hand .card.sel{transform:translateY(-16px);box-shadow:0 0 0 3px #ffe27a,0 6px 14px rgba(0,0,0,.6)}
+#hand .card.dim{opacity:.38;filter:grayscale(.7)}
+.cardback{width:36px;height:50px;border-radius:4px;background:repeating-linear-gradient(45deg,#6b4a24,#6b4a24 4px,#54381b 4px,#54381b 8px);border:1px solid #a5854d}
+
+/* ---------- 底部 ---------- */
+#promptBar{
+  display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:48px;
+  background:rgba(0,0,0,.35);border-top:1px solid rgba(216,178,92,.3);border-bottom:1px solid rgba(216,178,92,.15);
+}
+#promptText{flex:1;font-size:15px;color:var(--gold)}
+#btns{display:flex;gap:8px;flex-wrap:wrap}
+button{
+  font-family:inherit;font-size:14px;padding:6px 16px;border-radius:5px;cursor:pointer;
+  background:linear-gradient(180deg,#6d4f28,#3d2a14);color:var(--paper);
+  border:1px solid var(--gold2);transition:.15s;
+}
+button:hover:not(:disabled){background:linear-gradient(180deg,#8a6532,#4d3519);border-color:var(--gold)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,#8c6a2e,#5d4318);border-color:var(--gold)}
+#selfArea{padding:8px 14px 12px;background:rgba(0,0,0,.2)}
+#selfTop{display:flex;align-items:center;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+#selfTop .gname2{font-size:22px}
+#skillBtns{display:flex;gap:6px;flex-wrap:wrap}
+#skillBtns button{font-size:13px;padding:4px 10px}
+#hand{display:flex;gap:6px;overflow-x:auto;min-height:96px;padding-bottom:4px;align-items:flex-end}
+
+/* ---------- 弹层 ---------- */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50}
+#overlayBox{background:linear-gradient(165deg,#4a3520,#231810);border:2px solid var(--gold);border-radius:10px;padding:24px 30px;max-width:760px;text-align:center}
+#overlayBox h2{color:var(--gold);font-size:34px;letter-spacing:8px;margin-bottom:14px}
+#overlayBox .oline{font-size:15px;line-height:1.9}
+#ovCards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+#ovCards .card{cursor:pointer}
+#ovCards .card.sel{box-shadow:0 0 0 3px #ffe27a}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(216,178,92,.35);border-radius:4px}
+
+/* ============================================================
+   美 术 增 强 —— 纯 CSS / SVG，无外部素材
+   ============================================================ */
+:root{
+  /* 宣纸颗粒 */
+  --grain:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.075'/%3E%3C/svg%3E");
+  /* 深色木纹颗粒 */
+  --grain2:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23h)' opacity='0.11'/%3E%3C/svg%3E");
+  /* 远山剪影 */
+  --hills:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0,300 L0,205 C95,168 150,215 235,185 C305,161 345,108 425,142 C487,168 523,212 602,192 C682,172 706,120 792,150 C862,174 902,216 982,196 C1062,176 1122,142 1200,175 L1200,300 Z' fill='%23000' opacity='0.30'/%3E%3Cpath d='M0,300 L0,248 C120,222 210,258 320,238 C430,218 500,180 615,212 C720,241 790,262 900,242 C1010,222 1110,236 1200,222 L1200,300 Z' fill='%23000' opacity='0.22'/%3E%3C/svg%3E");
+  /* 一笔圆相 */
+  --enso:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='76' fill='none' stroke='%23d8b25c' stroke-width='10' stroke-linecap='round' stroke-dasharray='420 70' transform='rotate(-35 100 100)'/%3E%3C/svg%3E");
+  /* 角落云纹 */
+  --cloud:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M4,30 C4,24 10,22 12,25 C13,19 22,19 23,24 C29,22 33,26 32,30' fill='none' stroke='%23d8b25c' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+body{
+  background:
+    var(--grain2) repeat,
+    var(--hills) bottom center / 100% 34vh no-repeat,
+    radial-gradient(ellipse at 50% -12%, #5c4029 0%, #2c1c11 52%, #140d07 100%);
+}
+body::after{  /* 暗角 */
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.42) 100%);
+}
+
+/* ---------- 开场 ---------- */
+#startScreen h1{position:relative}
+#startScreen h1::before{
+  content:'';position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:250px;height:250px;background:var(--enso) center/contain no-repeat;
+  opacity:.32;z-index:-1;
+}
+#startScreen h1::after{
+  content:'殺';position:absolute;right:-48px;bottom:6px;
+  width:36px;height:36px;line-height:36px;text-align:center;font-size:21px;letter-spacing:0;
+  color:#ffe9df;background:linear-gradient(160deg,#c33a2f,#96271f);border-radius:4px;
+  box-shadow:inset 0 0 0 2px rgba(255,235,225,.35),0 2px 10px rgba(0,0,0,.55);
+  transform:rotate(-7deg);text-shadow:none;
+}
+.mcard,.gcard{background:var(--grain2),linear-gradient(160deg,#5d4429,#2b1d11)}
+.mcard:hover,.gcard:hover{box-shadow:0 10px 26px rgba(0,0,0,.65),inset 0 0 0 1px rgba(216,178,92,.3)}
+
+/* ---------- 座位 ---------- */
+.seat{
+  background:var(--grain2),linear-gradient(168deg,#4c3721 0%,#35240f 55%,#231710 100%);
+  border:1px solid #7d5f35;
+  box-shadow:inset 0 1px 0 rgba(255,225,170,.14),inset 0 0 0 1px rgba(216,178,92,.10),0 5px 14px rgba(0,0,0,.55);
+  overflow:hidden;
+}
+.seat::before{
+  content:'';position:absolute;right:-4px;top:-4px;width:34px;height:34px;
+  background:var(--cloud) center/contain no-repeat;opacity:.16;transform:rotate(180deg);
+}
+.seat.turn{
+  border-color:var(--gold);
+  animation:turnGlow 2.1s ease-in-out infinite;
+}
+@keyframes turnGlow{
+  0%,100%{box-shadow:0 0 10px rgba(216,178,92,.35),inset 0 0 0 1px rgba(216,178,92,.35)}
+  50%    {box-shadow:0 0 22px rgba(216,178,92,.75),inset 0 0 0 1px rgba(216,178,92,.6)}
+}
+.seat.dead::before{opacity:.05}
+.seat.selectable{animation:pickPulse 1.3s ease-in-out infinite}
+@keyframes pickPulse{
+  0%,100%{box-shadow:0 0 8px rgba(103,192,106,.45)}
+  50%    {box-shadow:0 0 18px rgba(103,192,106,.85)}
+}
+
+/* 受击 */
+.seat.target{animation:hitShake .55s ease-in-out 1}
+@keyframes hitShake{
+  0%,100%{transform:none} 14%{transform:translateX(-5px)} 34%{transform:translateX(5px)}
+  56%{transform:translateX(-3px)} 78%{transform:translateX(3px)}
+}
+.seat.target::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,rgba(196,44,28,.6),transparent 72%);
+  animation:hitFade .6s ease-out forwards;
+}
+@keyframes hitFade{from{opacity:1}to{opacity:0}}
+#selfArea.target{animation:selfHit .65s ease-out}
+@keyframes selfHit{
+  0%{box-shadow:inset 0 0 70px rgba(196,44,28,.8)}
+  100%{box-shadow:inset 0 0 0 rgba(196,44,28,0)}
+}
+
+/* ---------- 体力珠 ---------- */
+.hp{
+  width:10px;height:15px;border-radius:4px;border:1px solid rgba(0,0,0,.55);
+  background:radial-gradient(circle at 32% 26%,#6d6a63,#3a3833 70%);
+}
+.hp.on{
+  background:radial-gradient(circle at 32% 26%,#fff6cd 0%,#e3bd57 45%,#9a7423 100%);
+  box-shadow:0 0 7px rgba(216,178,92,.55),inset 0 -1px 2px rgba(0,0,0,.35);
+}
+.hp.on.low{
+  background:radial-gradient(circle at 32% 26%,#ffd6cc 0%,#e0574a 45%,#8e241b 100%);
+  box-shadow:0 0 9px rgba(224,87,74,.75);
+  animation:hpPulse 1s ease-in-out infinite;
+}
+@keyframes hpPulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- 势力印 ---------- */
+.force{
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),0 1px 3px rgba(0,0,0,.5);
+  text-shadow:0 1px 1px rgba(0,0,0,.45);border-radius:3px;
+}
+.roleTag{
+  background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(216,178,92,.18);
+}
+
+/* ---------- 牌面 ---------- */
+.card{
+  background:var(--grain),linear-gradient(158deg,#fdf7e7 0%,#f0e2c2 55%,#dfcda4 100%);
+  border:1px solid #b8a06d;
+  box-shadow:0 2px 7px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.5);
+}
+.card::after{
+  content:'';position:absolute;inset:3px;border-radius:3px;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(120,95,55,.28);
+}
+.card .cname{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#hand .card.pick:hover{transform:translateY(-12px) rotate(-1.5deg);box-shadow:0 10px 18px rgba(0,0,0,.6)}
+#hand .card.sel{
+  transform:translateY(-18px);
+  box-shadow:0 0 0 2px #ffe27a,0 0 16px rgba(255,226,122,.55),0 8px 16px rgba(0,0,0,.6);
+}
+
+/* ---------- 出牌墨迹 ---------- */
+#lastCardBox{position:relative}
+.ink{
+  position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;
+  pointer-events:none;border-radius:48% 52% 45% 55%/52% 46% 54% 48%;
+  background:radial-gradient(circle at 50% 50%,rgba(24,15,8,.8) 0%,rgba(24,15,8,.42) 42%,rgba(24,15,8,0) 70%);
+  filter:blur(5px);animation:inkOut .9s ease-out forwards;
+}
+@keyframes inkOut{
+  0%{transform:scale(.22) rotate(0deg);opacity:0}
+  22%{opacity:.95}
+  100%{transform:scale(1.95) rotate(14deg);opacity:0}
+}
+.card.played{position:relative;z-index:1;animation:cardIn .4s cubic-bezier(.2,1.35,.4,1) both}
+@keyframes cardIn{0%{transform:scale(.45) translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+
+/* ---------- 面板 ---------- */
+#log{
+  background:var(--grain2),linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.22));
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.5);
+}
+#promptBar{
+  background:var(--grain2),linear-gradient(180deg,rgba(46,31,18,.72),rgba(20,13,8,.72));
+  box-shadow:inset 0 1px 0 rgba(255,225,170,.10);
+}
+#promptText{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#selfArea{
+  background:var(--grain2),linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.34));
+  border-top:1px solid rgba(216,178,92,.16);
+}
+button{
+  background:var(--grain2),linear-gradient(180deg,#71522a,#3f2c15);
+  box-shadow:inset 0 1px 0 rgba(255,225,170,.20),0 2px 5px rgba(0,0,0,.45);
+  text-shadow:0 1px 1px rgba(0,0,0,.5);
+}
+button.primary{background:var(--grain2),linear-gradient(180deg,#997333,#61461a)}
+#overlayBox{
+  background:var(--grain2),linear-gradient(165deg,#543d25,#22170e);
+  box-shadow:0 18px 50px rgba(0,0,0,.75),inset 0 0 0 1px rgba(216,178,92,.25);
+}
+#overlayBox h2{position:relative}
+#overlayBox h2::after{
+  content:'';display:block;width:120px;height:2px;margin:10px auto 0;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+
+/* ---------- 模式选择 ---------- */
+#modeBox{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:780px}
+.mcard{
+  width:330px;padding:20px;border-radius:10px;cursor:pointer;text-align:left;
+  background:linear-gradient(160deg,#5a4128,#2e2013);border:2px solid var(--gold2);transition:.18s;
+}
+.mcard:hover{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.mname{font-size:24px;color:var(--gold);letter-spacing:3px;margin-bottom:8px}
+.mdesc{font-size:13px;line-height:1.7;opacity:.85}
+
+/* ---------- 速度 ---------- */
+#speedBox{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+#speedBox button{font-size:12px;padding:3px 10px}
+#speedLabel{font-size:11px;opacity:.6;text-align:center}
+
+/* ---------- 手机适配 ---------- */
+@media (max-width:820px){
+  #topRow{padding:6px 6px 2px;gap:6px}
+  .seat{width:calc(50% - 3px);padding:5px 6px;border-radius:6px}
+  #topRow.duel .seat{width:100%}
+  .gname2{font-size:16px}
+  .seat .info{font-size:11px;line-height:1.45}
+  .hp{width:8px;height:12px}
+  #center{flex-direction:column;gap:6px;padding:2px 8px}
+  #log{font-size:12px;line-height:1.6;padding:6px 9px;min-height:80px}
+  #centerRight{width:100%;flex-direction:row;justify-content:space-between;align-items:center;gap:10px}
+  #lastCardBox{min-height:0;justify-content:flex-start}
+  #deckInfo{text-align:right;font-size:11px}
+  #speedBox{justify-content:flex-end}
+  .card{width:52px;height:74px}
+  .card .cname{font-size:14px}
+  .card .cs{font-size:10px}
+  .card .ctype{display:none}
+  #promptBar{padding:6px 10px;min-height:42px;flex-wrap:wrap;gap:8px}
+  #promptText{font-size:13.5px;flex-basis:100%}
+  button{font-size:13px;padding:5px 12px}
+  #selfArea{padding:6px 8px 10px}
+  #selfTop{gap:8px;font-size:13px}
+  #selfTop .gname2{font-size:18px}
+  #hand{min-height:80px;gap:4px}
+  #startScreen{gap:14px;padding:16px}
+  #startScreen h1{font-size:38px;letter-spacing:12px}
+  #startScreen h1::before{width:175px;height:175px}
+  #startScreen h1::after{right:-32px;bottom:4px;width:26px;height:26px;line-height:26px;font-size:15px}
+  .ink{width:110px;height:110px;margin:-55px 0 0 -55px;filter:blur(3px)}
+  body{background-size:auto, 100% 24vh, auto}
+  .hp{width:8px;height:12px;border-radius:3px}
+  .seat::before{width:24px;height:24px}
+  .sub{font-size:13px;letter-spacing:2px}
+  #modeBox{gap:12px}
+  .mcard{width:100%;max-width:420px;padding:14px}
+  .mname{font-size:20px}
+  .mdesc{font-size:12.5px}
+  #generalPick{gap:10px}
+  .gcard{width:calc(50% - 5px);max-width:200px;padding:10px}
+  .gcard .gname{font-size:21px}
+  .gcard .gskill{font-size:11px;line-height:1.45}
+  #overlayBox{padding:16px 14px;max-width:96vw}
+  #overlayBox h2{font-size:24px;letter-spacing:4px}
+  #overlayBox .oline{font-size:13px;line-height:1.7}
+  #ovCards{gap:6px;max-height:44vh;overflow-y:auto}
+}
+@media (max-width:820px) and (orientation:landscape){
+  .seat{width:calc(25% - 5px)}
+  #hand{min-height:72px}
+  .card{width:46px;height:66px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="startScreen">
+    <h1>三國殺</h1>
+    <div class="sub" id="modeTip">请 选 择 游 戏 模 式</div>
+    <div id="modeBox"></div>
+    <div class="sub hidden" id="pickTip">请选择你的武将</div>
+    <div id="generalPick"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div id="topRow"></div>
+    <div id="center">
+      <div id="log"></div>
+      <div id="centerRight">
+        <div id="lastCardBox"></div>
+        <div id="deckInfo"></div>
+        <div id="speedLabel">电脑速度</div>
+        <div id="speedBox"></div>
+      </div>
+    </div>
+    <div id="promptBar">
+      <span id="promptText"></span>
+      <div id="btns"></div>
+    </div>
+    <div id="selfArea">
+      <div id="selfTop"></div>
+      <div id="hand"></div>
+    </div>
+  </div>
+
+  <div id="overlay" class="hidden"><div id="overlayBox"></div></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   三国杀 · 单机身份局   —— 单文件实现
+   ============================================================ */
+
+const SUIT = {S:'♠',H:'♥',C:'♣',D:'♦'};
+const NUMS = {1:'A',11:'J',12:'Q',13:'K'};
+const numTxt = n => NUMS[n] || n;
+const isRed  = c => c && (c.suit==='H'||c.suit==='D');
+const isBlack= c => c && (c.suit==='S'||c.suit==='C');
+
+/* ---------- 牌堆定义 ---------- */
+// [名称, 类型, 子类型/额外, [[花色,点数],...]]
+const DECK_DEF = [
+  ['杀','basic','',[['S',7],['S',8],['S',8],['S',9],['S',9],['S',10],['S',10],
+                    ['C',2],['C',3],['C',4],['C',5],['C',6],['C',7],['C',8],['C',8],['C',9],['C',9],['C',10],['C',10],['C',11],
+                    ['H',10],['H',10],['H',11],
+                    ['D',6],['D',7],['D',8],['D',9],['D',10],['D',13]]],
+  ['闪','basic','',[['H',2],['H',2],['H',13],
+                    ['D',2],['D',2],['D',3],['D',4],['D',5],['D',6],['D',7],['D',8],['D',9],['D',10],['D',11],['D',11]]],
+  ['桃','basic','',[['H',3],['H',4],['H',6],['H',7],['H',8],['H',9],['H',12],['D',12]]],
+
+  ['无中生有','trick','single',[['H',7],['H',8],['H',9],['D',11]]],
+  ['过河拆桥','trick','target',[['S',3],['S',4],['S',12],['C',3],['C',4],['H',12]]],
+  ['顺手牵羊','trick','target',[['S',3],['S',4],['S',11],['D',3],['D',4]]],
+  ['决斗','trick','target',[['S',1],['C',1],['D',1]]],
+  ['南蛮入侵','trick','aoe',[['S',7],['S',13],['C',7]]],
+  ['万箭齐发','trick','aoe',[['H',1]]],
+  ['桃园结义','trick','allplus',[['H',1]]],
+  ['五谷丰登','trick','allplus',[['H',3],['H',4]]],
+  ['借刀杀人','trick','target',[['C',1],['C',13]]],
+  ['无懈可击','trick','nullify',[['S',11],['C',12],['C',13]]],
+  ['乐不思蜀','trick','delay',[['S',6],['H',6],['C',6]]],
+  ['闪电','trick','delay',[['S',1],['H',12]]],
+
+  ['诸葛连弩','equip','weapon',[['C',1],['D',1]]],
+  ['青釭剑','equip','weapon',[['S',6]]],
+  ['雌雄双股剑','equip','weapon',[['S',2]]],
+  ['丈八蛇矛','equip','weapon',[['S',12]]],
+  ['贯石斧','equip','weapon',[['D',5]]],
+  ['青龙偃月刀','equip','weapon',[['S',5]]],
+  ['方天画戟','equip','weapon',[['D',12]]],
+  ['麒麟弓','equip','weapon',[['H',5]]],
+  ['八卦阵','equip','armor',[['S',2],['C',2]]],
+  ['仁王盾','equip','armor',[['C',2]]],
+  ['藤甲','equip','armor',[['S',2],['C',2]]],
+  ['赤兔','equip','horseM',[['H',5]]],
+  ['大宛','equip','horseM',[['S',13]]],
+  ['紫骍','equip','horseM',[['D',13]]],
+  ['的卢','equip','horseP',[['C',5]]],
+  ['爪黄飞电','equip','horseP',[['H',13]]],
+  ['绝影','equip','horseP',[['S',2]]],
+];
+const WEAPON_RANGE = {'诸葛连弩':1,'青釭剑':2,'雌雄双股剑':2,'丈八蛇矛':3,'贯石斧':3,'青龙偃月刀':3,'方天画戟':4,'麒麟弓':5};
+
+/* ---------- 武将 ---------- */
+const GENERALS = [
+ {n:'刘备', f:'shu', hp:4, sk:[['仁德','出牌阶段，你可以将任意张手牌交给其他角色。'],['激将','主公技：当你需要使用或打出【杀】时，你可以令其他蜀势力角色打出一张【杀】。']]},
+ {n:'关羽', f:'shu', hp:4, sk:[['武圣','你可以将一张红色牌当【杀】使用或打出。']]},
+ {n:'张飞', f:'shu', hp:4, sk:[['咆哮','锁定技，你使用【杀】无次数限制。']]},
+ {n:'赵云', f:'shu', hp:4, sk:[['龙胆','你可以将【杀】当【闪】、【闪】当【杀】使用或打出。']]},
+ {n:'马超', f:'shu', hp:4, sk:[['马术','锁定技，你计算与其他角色的距离时-1。'],['铁骑','你使用【杀】指定目标后，可判定，若为红色则此【杀】不可被闪避。']]},
+ {n:'诸葛亮',f:'shu', hp:3, sk:[['观星','准备阶段，你可以观看牌堆顶的五张牌，将其中任意数量的牌置于牌堆顶，其余置于牌堆底。'],['空城','锁定技，若你没有手牌，你不能成为【杀】或【决斗】的目标。']]},
+ {n:'黄月英',f:'shu', hp:3, sk:[['集智','当你使用一张非转化的普通锦囊牌时，你可以摸一张牌。'],['奇才','锁定技，你使用锦囊牌无距离限制。']]},
+ {n:'曹操', f:'wei', hp:4, sk:[['奸雄','当你受到伤害后，你可以获得造成此伤害的牌。'],['护驾','主公技：当你需要使用或打出【闪】时，你可以令其他魏势力角色打出一张【闪】。']]},
+ {n:'司马懿',f:'wei', hp:3, sk:[['反馈','当你受到伤害后，你可以获得伤害来源的一张牌。'],['鬼才','在判定牌生效前，你可以打出一张手牌替换之。']]},
+ {n:'夏侯惇',f:'wei', hp:4, sk:[['刚烈','当你受到伤害后，你可以进行判定，若结果不为红桃，则伤害来源需弃两张手牌，否则受到你造成的1点伤害。']]},
+ {n:'张辽', f:'wei', hp:4, sk:[['突袭','摸牌阶段，你可以放弃摸牌，改为获得至多两名角色各一张手牌。']]},
+ {n:'许褚', f:'wei', hp:4, sk:[['裸衣','摸牌阶段，你可以少摸一张牌，若如此做，你使用的【杀】或【决斗】伤害+1。']]},
+ {n:'郭嘉', f:'wei', hp:3, sk:[['天妒','当你的判定牌生效后，你可以获得之。'],['遗计','当你受到1点伤害后，你可以摸两张牌并分配给任意角色。']]},
+ {n:'甄姬', f:'wei', hp:3, sk:[['倾国','你可以将一张黑色手牌当【闪】使用或打出。'],['洛神','准备阶段，你可以进行判定，若为黑色则获得之并可重复此流程。']]},
+ {n:'孙权', f:'wu',  hp:4, sk:[['制衡','出牌阶段限一次，你可以弃置任意张牌，然后摸等量的牌。'],['救援','主公技：其他吴势力角色在你濒死时对你使用【桃】，你回复2点体力。']]},
+ {n:'甘宁', f:'wu',  hp:4, sk:[['奇袭','你可以将一张黑色牌当【过河拆桥】使用。']]},
+ {n:'吕蒙', f:'wu',  hp:4, sk:[['克己','若你于出牌阶段未使用过【杀】，你可以跳过弃牌阶段。']]},
+ {n:'黄盖', f:'wu',  hp:4, sk:[['苦肉','出牌阶段，你可以失去1点体力，然后摸两张牌。']]},
+ {n:'周瑜', f:'wu',  hp:3, sk:[['英姿','摸牌阶段，你可以多摸一张牌。']]},
+ {n:'陆逊', f:'wu',  hp:3, sk:[['谦逊','锁定技，你不能成为【顺手牵羊】和【乐不思蜀】的目标。'],['连营','当你失去最后的手牌后，你可以摸一张牌。']]},
+ {n:'华佗', f:'qun', hp:3, sk:[['青囊','出牌阶段限一次，你可以弃置一张手牌，令一名已受伤角色回复1点体力。'],['急救','你的回合外，你可以将一张红色牌当【桃】使用。']]},
+ {n:'吕布', f:'qun', hp:4, sk:[['无双','锁定技，你使用【杀】需两张【闪】才能抵消；你与其他角色拼点决斗时对方需连续打出两张【杀】。']]},
+];
+const FORCE_TXT = {shu:'蜀',wei:'魏',wu:'吴',qun:'群'};
+
+/* ---------- 全局状态 ---------- */
+const G = {
+  players:[], deck:[], discard:[], turn:0, cur:null, over:false,
+  lastCards:[], phase:'', mode:'identity',
+};
+let SPEED = 2;   // 电脑思考节奏倍率：3=慢 2=中 1=快
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+const wait = ms => new Promise(r=>setTimeout(r,Math.round(ms*SPEED)));
+const rnd  = a => a[Math.random()*a.length|0];
+
+let CID=0;
+function buildDeck(){
+  const d=[];
+  for(const [name,type,sub,list] of DECK_DEF)
+    for(const [suit,num] of list)
+      d.push({id:++CID,name,type,sub,suit,num});
+  return shuffle(d);
+}
+function drawPile(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    if(!G.deck.length){
+      if(!G.discard.length) break;
+      G.deck = shuffle(G.discard.splice(0));
+      log('<span class="lg-sys">牌堆已洗牌重置</span>');
+    }
+    out.push(G.deck.pop());
+  }
+  return out;
+}
+
+/* ---------- 玩家 ---------- */
+function mkPlayer(i, gen, role, human){
+  return {
+    idx:i, gen, name:gen.n, force:gen.f, role, human,
+    maxHp:gen.hp + (role==='主公'?1:0), hp:gen.hp + (role==='主公'?1:0),
+    hand:[], eq:{weapon:null,armor:null,horseM:null,horseP:null}, judge:[],
+    dead:false, skills:gen.sk.map(s=>s[0]),
+    flags:{}, known:false,
+  };
+}
+const has = (p,s)=> !p.dead && p.skills.includes(s) &&
+     !(['激将','护驾','救援'].includes(s) && p.role!=='主公');
+const alive = ()=> G.players.filter(p=>!p.dead);
+const me = ()=> G.players[0];
+
+/* ---------- 距离 / 攻击范围 ---------- */
+function seatDist(a,b){
+  const list=G.players.filter(p=>!p.dead||p===a||p===b);
+  const ia=list.indexOf(a), ib=list.indexOf(b), n=list.length;
+  const d=Math.abs(ia-ib);
+  return Math.min(d, n-d);
+}
+function distance(a,b){
+  if(a===b) return 0;
+  let d = seatDist(a,b);
+  if(a.eq.horseM) d--;
+  if(b.eq.horseP) d++;
+  if(has(a,'马术')) d--;
+  return Math.max(1,d);
+}
+function atkRange(p){ return p.eq.weapon ? (WEAPON_RANGE[p.eq.weapon.name]||1) : 1; }
+function inRange(a,b){ return distance(a,b) <= atkRange(a); }
+
+/* ---------- 日志 ---------- */
+const logEl = ()=>document.getElementById('log');
+function log(html){
+  const el=logEl(); if(!el) return;
+  const d=document.createElement('div'); d.innerHTML=html; el.appendChild(d);
+  el.scrollTop=el.scrollHeight;
+  while(el.children.length>260) el.removeChild(el.firstChild);
+}
+const pn = p => `<span class="lg-hl">${p.name}${p.human?'(你)':''}</span>`;
+const cn = c => `<span style="color:${isRed(c)?'#ff9c8a':'#d8d8d8'}">【${c.name}】${SUIT[c.suit]}${numTxt(c.num)}</span>`;
+const cns = cs => cs.map(cn).join('');
+const skl = (p,s)=> log(`${pn(p)} 发动 <span class="lg-skill">「${s}」</span>`);
+
+/* ---------- 渲染 ---------- */
+function cardHTML(c, cls){
+  if(c.hidden) return `<div class="card black ${cls||''}" style="background:repeating-linear-gradient(45deg,#6b4a24,#6b4a24 5px,#54381b 5px,#54381b 10px);color:#e8d9b5">
+    <span class="cname">手牌</span></div>`;
+  const col = isRed(c)?'red':'black';
+  const t = c.type==='equip' ? '装备' : (c.type==='trick'?'锦囊':'基本');
+  return `<div class="card ${col} ${cls||''}" data-cid="${c.id}">
+    <span class="cs">${SUIT[c.suit]}<br>${numTxt(c.num)}</span>
+    <span class="cname">${c.name}</span>
+    <span class="ctype">${t}</span></div>`;
+}
+function eqTxt(p){
+  const parts=[];
+  if(p.eq.weapon) parts.push('武'+p.eq.weapon.name);
+  if(p.eq.armor)  parts.push('防'+p.eq.armor.name);
+  if(p.eq.horseM) parts.push('-1'+p.eq.horseM.name);
+  if(p.eq.horseP) parts.push('+1'+p.eq.horseP.name);
+  return parts.join(' ');
+}
+function seatHTML(p){
+  const hps=[];
+  for(let i=0;i<Math.max(p.maxHp,p.hp);i++)
+    hps.push(`<div class="hp ${i<p.hp?'on':''} ${i<p.hp&&p.hp<=1?'low':''}"></div>`);
+  const roleShow = p.dead||p.role==='主公'||p.known ? p.role : '???';
+  return `<div class="row1">
+      <span class="gname2">${p.name}</span>
+      <span class="force f-${p.force}">${FORCE_TXT[p.force]}</span>
+      <span class="roleTag">${roleShow}</span>
+    </div>
+    <div class="hpbar">${hps.join('')}</div>
+    <div class="info">
+      手牌 <span class="handcount">${p.hand.length}</span>${p.dead?' · 已阵亡':''}
+      ${eqTxt(p)?`<div class="eqline">${eqTxt(p)}</div>`:''}
+      ${p.judge.length?`<div class="judgeline">判定: ${p.judge.map(c=>c.name).join(' ')}</div>`:''}
+    </div>`;
+}
+function renderSpeed(){
+  const el=document.getElementById('speedBox'); if(!el) return;
+  el.innerHTML=[['慢',3],['中',2],['快',1]]
+    .map(([t,v])=>`<button data-v="${v}" class="${SPEED===v?'primary':''}">${t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ SPEED=+b.dataset.v; renderSpeed(); });
+}
+function render(){
+  const top=document.getElementById('topRow');
+  top.className = G.mode==='duel' ? 'duel' : '';
+  top.innerHTML='';
+  for(let i=1;i<G.players.length;i++){
+    const p=G.players[i];
+    const d=document.createElement('div');
+    d.className='seat'+(p.dead?' dead':'')+(G.cur===p?' turn':'');
+    d.dataset.idx=i;
+    d.innerHTML=seatHTML(p);
+    top.appendChild(d);
+  }
+  const m=me();
+  document.getElementById('selfTop').innerHTML =
+    `<span class="gname2">${m.name}</span>
+     <span class="force f-${m.force}">${FORCE_TXT[m.force]}</span>
+     <span class="roleTag">${m.role}</span>
+     <span class="hpbar" style="display:inline-flex">${
+       Array.from({length:Math.max(m.maxHp,m.hp)},(_,i)=>
+       `<div class="hp ${i<m.hp?'on':''} ${i<m.hp&&m.hp<=1?'low':''}"></div>`).join('')}</span>
+     <span style="font-size:12px;opacity:.8">${eqTxt(m)||'无装备'}</span>
+     ${m.judge.length?`<span class="judgeline">判定: ${m.judge.map(c=>c.name).join(' ')}</span>`:''}
+     <span id="skillBtns"></span>`;
+  const selfSeat=document.getElementById('selfTop');
+  if(G.cur===m) selfSeat.style.textShadow='0 0 10px rgba(216,178,92,.8)'; else selfSeat.style.textShadow='';
+  renderHand();
+  document.getElementById('deckInfo').innerHTML =
+    `牌堆 ${G.deck.length} · 弃牌 ${G.discard.length}<br>第 ${G.turn} 回合`;
+  // 出牌区：仅在牌变化时重建，触发一次墨迹动效
+  const sig=G.lastCards.map(c=>c.id).join(',');
+  if(sig!==render._sig){
+    render._sig=sig;
+    document.getElementById('lastCardBox').innerHTML =
+      (G.lastCards.length?'<div class="ink"></div>':'') +
+      G.lastCards.map(c=>cardHTML(c,'played')).join('');
+  }
+  renderSpeed();
+}
+function flashHit(p){
+  const el = p.human ? document.getElementById('selfArea')
+                     : document.querySelector(`#topRow .seat[data-idx="${p.idx}"]`);
+  if(!el) return;
+  el.classList.remove('target');
+  void el.offsetWidth;                 // 强制重排以重放动画
+  el.classList.add('target');
+  setTimeout(()=>el.classList.remove('target'),900);
+}
+function renderHand(){
+  const h=document.getElementById('hand');
+  h.innerHTML = me().hand.map(c=>cardHTML(c)).join('');
+  if(UI.active) UI.paint();
+}
+
+/* ============================================================
+   交互选择系统
+   ============================================================ */
+const UI = {
+  active:null, state:null, resolve:null,
+
+  start(cfg){
+    return new Promise(res=>{
+      this.active=cfg;
+      this.state={cards:[],targets:[],opt:null,opts:[],cfg};
+      this.resolve=res;
+      if(cfg.onChange) cfg.onChange(this.state);
+      this.paint();
+    });
+  },
+  finish(v){
+    this.active=null; this.state=null;
+    const r=this.resolve; this.resolve=null;
+    document.getElementById('promptText').innerHTML='';
+    document.getElementById('btns').innerHTML='';
+    this.clearMarks();
+    r(v);
+  },
+  clearMarks(){
+    document.querySelectorAll('#hand .card').forEach(el=>{
+      el.classList.remove('sel','pick','dim'); el.onclick=null;
+    });
+    document.querySelectorAll('#topRow .seat').forEach(el=>{
+      el.classList.remove('selectable','selected'); el.onclick=null;
+    });
+    const st=document.getElementById('selfTop');
+    if(st){ st.style.outline='none'; st.onclick=null; }
+  },
+  clickCard(card){
+    const s=this.state, i=s.cards.indexOf(card);
+    if(i>=0) s.cards.splice(i,1);
+    else{
+      const mx=val(this.active.maxCards,s,1);
+      if(s.cards.length>=mx){ if(mx===1) s.cards=[card]; else return; }
+      else s.cards.push(card);
+    }
+    s.targets=s.targets.filter(t=>this.active.targetSelectable?this.active.targetSelectable(t,s):false);
+    if(this.active.onChange) this.active.onChange(s);
+    this.paint();
+  },
+  clickTarget(p){
+    const s=this.state, i=s.targets.indexOf(p);
+    if(i>=0) s.targets.splice(i,1);
+    else{
+      const mx=val(this.active.maxTargets,s,1);
+      if(s.targets.length>=mx){ if(mx===1) s.targets=[p]; else return; }
+      else s.targets.push(p);
+    }
+    if(this.active.onChange) this.active.onChange(s);
+    this.paint();
+  },
+  paint(){
+    const cfg=this.active; if(!cfg) return;
+    const s=this.state, m=me();
+    document.getElementById('promptText').innerHTML=val(cfg.prompt,s,'');
+    // 手牌
+    document.querySelectorAll('#hand .card').forEach(el=>{
+      const card=m.hand.find(c=>c.id===+el.dataset.cid);
+      if(!card) return;
+      const selected=s.cards.includes(card);
+      let ok=selected;
+      if(!ok && cfg.cardSelectable) ok=!!cfg.cardSelectable(card,s);
+      el.classList.toggle('sel',selected);
+      el.classList.toggle('pick',!!cfg.cardSelectable&&ok);
+      el.classList.toggle('dim',!!cfg.cardSelectable&&!ok);
+      el.onclick = (cfg.cardSelectable&&ok) ? ()=>this.clickCard(card) : null;
+    });
+    // 座位
+    document.querySelectorAll('#topRow .seat').forEach(el=>{
+      const p=G.players[+el.dataset.idx];
+      const sel=s.targets.includes(p);
+      const ok=cfg.targetSelectable?!!cfg.targetSelectable(p,s):false;
+      el.classList.toggle('selected',sel);
+      el.classList.toggle('selectable',ok&&!sel);
+      el.onclick=(ok||sel)?()=>this.clickTarget(p):null;
+    });
+    const st=document.getElementById('selfTop');
+    const selfSel=s.targets.includes(m);
+    const selfOk=cfg.targetSelectable?!!cfg.targetSelectable(m,s):false;
+    st.style.outline = selfSel?'2px solid #ffe27a':(selfOk?'2px solid #67c06a':'none');
+    st.style.outlineOffset='3px';
+    st.onclick=(selfOk||selfSel)?()=>this.clickTarget(m):null;
+    // 按钮
+    const bar=document.getElementById('btns'); bar.innerHTML='';
+    const list=(cfg.buttons?cfg.buttons(s):[]) || [];
+    for(const b of list){
+      const btn=document.createElement('button');
+      btn.textContent=b.label;
+      if(b.active) btn.classList.add('primary');
+      btn.onclick=()=>{ if(b.act){b.act(s); if(cfg.onChange)cfg.onChange(s); this.paint();} else this.finish({btn:b.value}); };
+      bar.appendChild(btn);
+    }
+    if(cfg.confirm!==false){
+      const ok=document.createElement('button');
+      ok.textContent=cfg.confirmLabel||'确定';
+      ok.className='primary';
+      ok.disabled=!(cfg.confirmOk?cfg.confirmOk(s):true);
+      ok.onclick=()=>this.finish({ok:true,cards:s.cards.slice(),targets:s.targets.slice(),opt:s.opt});
+      bar.appendChild(ok);
+    }
+    if(cfg.cancelLabel){
+      const c=document.createElement('button');
+      c.textContent=cfg.cancelLabel;
+      c.onclick=()=>this.finish({cancel:true});
+      bar.appendChild(c);
+    }
+  }
+};
+function val(f,s,d){ return typeof f==='function'?f(s):(f===undefined?d:f); }
+
+/* ---------- 覆盖层选牌 ---------- */
+function overlayPick(title, cards, min, max, extraHTML){
+  return new Promise(res=>{
+    const ov=document.getElementById('overlay'), box=document.getElementById('overlayBox');
+    ov.classList.remove('hidden');
+    const sel=[];
+    function paint(){
+      box.innerHTML=`<h2 style="font-size:24px;letter-spacing:4px">${title}</h2>
+        ${extraHTML?`<div class="oline">${extraHTML}</div>`:''}
+        <div id="ovCards">${cards.map((c,i)=>cardHTML(c, sel.includes(i)?'sel':'')).join('')}</div>
+        <div id="ovBtns"></div>`;
+      box.querySelectorAll('#ovCards .card').forEach((el,i)=>{
+        el.onclick=()=>{
+          const k=sel.indexOf(i);
+          if(k>=0) sel.splice(k,1);
+          else{ if(sel.length>=max){ if(max===1) sel.length=0; else return;} sel.push(i); }
+          paint();
+        };
+      });
+      const b=document.createElement('button');
+      b.textContent='确定'; b.className='primary'; b.disabled=sel.length<min;
+      b.onclick=()=>{ ov.classList.add('hidden'); res(sel.map(i=>cards[i])); };
+      box.querySelector('#ovBtns').appendChild(b);
+    }
+    paint();
+  });
+}
+function overlayMsg(title, html, btnText){
+  return new Promise(res=>{
+    const ov=document.getElementById('overlay'), box=document.getElementById('overlayBox');
+    ov.classList.remove('hidden');
+    box.innerHTML=`<h2>${title}</h2><div class="oline">${html}</div><div id="ovBtns" style="margin-top:16px"></div>`;
+    const b=document.createElement('button'); b.textContent=btnText||'确定'; b.className='primary';
+    b.onclick=()=>{ ov.classList.add('hidden'); res(); };
+    box.querySelector('#ovBtns').appendChild(b);
+  });
+}
+async function overlayChoice(title, html, options){
+  return new Promise(res=>{
+    const ov=document.getElementById('overlay'), box=document.getElementById('overlayBox');
+    ov.classList.remove('hidden');
+    box.innerHTML=`<h2 style="font-size:24px;letter-spacing:4px">${title}</h2>
+      <div class="oline">${html}</div><div id="ovBtns" style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div>`;
+    for(const o of options){
+      const b=document.createElement('button'); b.textContent=o.label;
+      b.onclick=()=>{ ov.classList.add('hidden'); res(o.value); };
+      box.querySelector('#ovBtns').appendChild(b);
+    }
+  });
+}
+
+/* ============================================================
+   虚拟牌 / 转化
+   ============================================================ */
+function vcard(name, src, skill){
+  const base = src.length===1 ? src[0] : null;
+  const def = DECK_DEF.find(d=>d[0]===name);
+  return {
+    name, type:def[1], sub:def[2],
+    suit: base?base.suit:null, num: base?base.num:0,
+    src: src.slice(), virtual: !!skill, skill: skill||null,
+    id: base?base.id:0
+  };
+}
+/** 由所选牌生成可用的（虚拟）牌选项 */
+function virtualOptions(p, cards, ctx){
+  const out=[]; const inHand = cards.every(c=>p.hand.includes(c));
+  if(cards.length===1){
+    const c=cards[0];
+    if(c.type!=='equip'||ctx.mode==='play') out.push(vcard(c.name,[c],null));
+    if(has(p,'武圣') && isRed(c)) out.push(vcard('杀',[c],'武圣'));
+    if(has(p,'龙胆')){
+      if(c.name==='闪') out.push(vcard('杀',[c],'龙胆'));
+      if(c.name==='杀') out.push(vcard('闪',[c],'龙胆'));
+    }
+    if(has(p,'倾国') && isBlack(c) && inHand) out.push(vcard('闪',[c],'倾国'));
+    if(has(p,'奇袭') && isBlack(c)) out.push(vcard('过河拆桥',[c],'奇袭'));
+    if(has(p,'急救') && isRed(c) && ctx.mode==='respond' && ctx.need==='桃' && G.cur!==p)
+      out.push(vcard('桃',[c],'急救'));
+  }else if(cards.length===2){
+    if(p.eq.weapon && p.eq.weapon.name==='丈八蛇矛' && inHand)
+      out.push(vcard('杀',cards,'丈八蛇矛'));
+  }
+  // 去重（同名同来源）
+  const seen=new Set();
+  return out.filter(v=>{ const k=v.name+'|'+(v.skill||''); if(seen.has(k))return false; seen.add(k); return true; });
+}
+
+/* ---------- 出牌阶段可用性 ---------- */
+function slashUsed(p){ return p.flags.slashCount||0; }
+function slashLimit(p){
+  if(has(p,'咆哮')) return 99;
+  if(p.eq.weapon && p.eq.weapon.name==='诸葛连弩') return 99;
+  return 1;
+}
+function playableInPhase(p, v){
+  switch(v.type){
+    case 'basic':
+      if(v.name==='杀') return slashUsed(p)<slashLimit(p) && aliveTargets(p,v).length>0;
+      if(v.name==='桃') return p.hp<p.maxHp;
+      return false;
+    case 'equip': return true;
+    case 'trick':
+      if(v.name==='无懈可击') return false;
+      if(v.sub==='target'||v.sub==='delay') return aliveTargets(p,v).length>0;
+      if(v.name==='无中生有') return true;
+      if(v.sub==='aoe'||v.sub==='allplus') return alive().length>1;
+      return true;
+  }
+  return false;
+}
+function tricksNoDist(p){ return has(p,'奇才'); }
+function canTarget(p, v, t){
+  if(t.dead) return false;
+  switch(v.name){
+    case '杀':
+      if(t===p) return false;
+      if(has(t,'空城') && t.hand.length===0) return false;
+      return inRange(p,t);
+    case '决斗':
+      if(t===p) return false;
+      if(has(t,'空城') && t.hand.length===0) return false;
+      return true;
+    case '过河拆桥':
+      return t!==p && cardCount(t)>0;
+    case '顺手牵羊':
+      if(t===p||cardCount(t)===0) return false;
+      if(has(t,'谦逊')) return false;
+      return tricksNoDist(p) || distance(p,t)<=1;
+    case '借刀杀人':
+      return t!==p && !!t.eq.weapon && alive().some(x=>x!==t && x!==p && canTarget(t,{name:'杀'},x));
+    case '乐不思蜀':
+      if(t===p) return false;
+      if(has(t,'谦逊')) return false;
+      return !t.judge.some(c=>c.name==='乐不思蜀');
+    case '闪电':
+      return t===p && !t.judge.some(c=>c.name==='闪电');
+    case '桃': case '无中生有': return t===p;
+  }
+  return false;
+}
+function aliveTargets(p,v){ return alive().filter(t=>canTarget(p,v,t)); }
+function targetRange(p,v){
+  if(v.name==='杀'){
+    let mx=1;
+    if(p.eq.weapon && p.eq.weapon.name==='方天画戟' && p.hand.length===v.src.length && v.src.every(c=>p.hand.includes(c))) mx=3;
+    return {min:1,max:mx};
+  }
+  if(['决斗','过河拆桥','顺手牵羊','借刀杀人','乐不思蜀','闪电'].includes(v.name)) return {min:1,max:1};
+  return {min:0,max:0};
+}
+function cardCount(t){ return t.hand.length + Object.values(t.eq).filter(Boolean).length + t.judge.length; }
+function allCardsOf(t){
+  return [...t.hand, ...Object.values(t.eq).filter(Boolean), ...t.judge];
+}
+
+/* ============================================================
+   牌的移动
+   ============================================================ */
+function removeFrom(p,c){
+  let i=p.hand.indexOf(c); if(i>=0){p.hand.splice(i,1);return 'hand';}
+  for(const k in p.eq) if(p.eq[k]===c){p.eq[k]=null;return 'eq';}
+  i=p.judge.indexOf(c); if(i>=0){p.judge.splice(i,1);return 'judge';}
+  return null;
+}
+function ownerOf(c){
+  return G.players.find(p=>p.hand.includes(c)||Object.values(p.eq).includes(c)||p.judge.includes(c));
+}
+async function lianying(p){
+  if(p.hand.length===0 && !p.dead && has(p,'连营')){
+    skl(p,'连营'); drawTo(p,1);
+  }
+}
+function drawTo(p,n){
+  if(n<=0||p.dead) return [];
+  const cs=drawPile(n); p.hand.push(...cs);
+  log(`${pn(p)} 摸了 ${cs.length} 张牌`);
+  render(); return cs;
+}
+async function discardOf(p, cards, silent){
+  const had=p.hand.length;
+  cards.forEach(c=>removeFrom(p,c));
+  G.discard.push(...cards);
+  if(!silent) log(`${pn(p)} 弃置 ${p.human?cns(cards):cards.length+' 张牌'}`);
+  render();
+  if(had>0) await lianying(p);
+}
+async function stealCard(from, to, card){
+  const had=from.hand.length;
+  removeFrom(from,card);
+  to.hand.push(card);
+  render();
+  if(had>0) await lianying(from);
+}
+function equipCard(p, c){
+  const slot=c.sub;
+  const old=p.eq[slot];
+  if(old){ p.eq[slot]=null; G.discard.push(old); log(`${pn(p)} 弃置了旧装备${cn(old)}`); }
+  p.eq[slot]=c;
+  log(`${pn(p)} 装备了 ${cn(c)}`);
+}
+function orderFrom(start){
+  const n=G.players.length, s=G.players.indexOf(start), out=[];
+  for(let i=0;i<n;i++){ const p=G.players[(s+i)%n]; if(!p.dead) out.push(p); }
+  return out;
+}
+function othersFrom(p){ return orderFrom(p).filter(x=>x!==p); }
+
+/* ============================================================
+   判定
+   ============================================================ */
+async function doJudge(p, reason){
+  let c=drawPile(1)[0];
+  if(!c) return {suit:'S',num:1,name:'空'};
+  G.lastCards=[c]; render();
+  log(`${pn(p)} <span class="lg-sys">${reason}</span> 判定 → ${cn(c)}`);
+  await wait(320);
+  // 鬼才
+  for(const x of orderFrom(p)){
+    if(!has(x,'鬼才')||!x.hand.length) continue;
+    let rep=null;
+    if(x.human){
+      const y=await askYesNo(x,`是否发动「鬼才」替换 ${p.name} 的${reason}判定牌 ${c.name}${SUIT[c.suit]}${numTxt(c.num)}？`);
+      if(y){
+        const picked=await pickCardsHuman(x,1,1,'选择一张手牌作为新的判定牌',true);
+        if(picked&&picked.length) rep=picked[0];
+      }
+    }else{
+      rep=aiGuicai(x,p,c,reason);
+    }
+    if(rep){
+      skl(x,'鬼才');
+      removeFrom(x,rep); G.discard.push(c);
+      c=rep; G.lastCards=[c]; render();
+      log(`判定牌被替换为 ${cn(c)}`);
+      await wait(320);
+    }
+  }
+  // 天妒
+  if(has(p,'天妒')){
+    let want=true;
+    if(p.human) want=!!(await askYesNo(p,`是否发动「天妒」获得判定牌${c.name}？`));
+    if(want){ skl(p,'天妒'); p.hand.push(c); render(); return c; }
+  }
+  G.discard.push(c); render();
+  return c;
+}
+
+/* ============================================================
+   响应请求
+   ============================================================ */
+function respOptions(p, need, ctx){
+  const res=[];
+  for(const c of p.hand)
+    for(const v of virtualOptions(p,[c],{mode:'respond',need}))
+      if(v.name===need) res.push(v);
+  if(need==='杀' && p.eq.weapon && p.eq.weapon.name==='丈八蛇矛' && p.hand.length>=2)
+    res.push(vcard('杀',[p.hand[0],p.hand[1]],'丈八蛇矛'));
+  return res;
+}
+async function askYesNo(p, prompt){
+  const r=await UI.start({prompt, confirm:false, buttons:()=>[{label:'发动',value:true,active:true},{label:'取消',value:false}]});
+  return r.btn===true;
+}
+async function pickCardsHuman(p, min, max, prompt, cancelable, filter){
+  const r=await UI.start({
+    prompt,
+    cardSelectable:(c,s)=>!filter||filter(c),
+    maxCards:max,
+    confirmOk:s=>s.cards.length>=min&&s.cards.length<=max,
+    cancelLabel:cancelable?'取消':null
+  });
+  if(r.cancel||!r.ok) return null;
+  return r.cards;
+}
+async function pickTargetHuman(p, filter, prompt, cancelable){
+  const r=await UI.start({
+    prompt, targetSelectable:t=>!t.dead&&filter(t), maxTargets:1,
+    confirmOk:s=>s.targets.length===1, cancelLabel:cancelable?'取消':null
+  });
+  if(r.cancel||!r.ok) return null;
+  return r.targets[0];
+}
+async function humanRespond(p, need, ctx){
+  const shemao = need==='杀' && p.eq.weapon && p.eq.weapon.name==='丈八蛇矛';
+  const single = c => virtualOptions(p,[c],{mode:'respond',need}).some(v=>v.name===need);
+  const r=await UI.start({
+    prompt: ctx.prompt || `请打出一张【${need}】`,
+    maxCards: shemao?2:1,
+    cardSelectable:(c,s)=>{
+      if(s.cards.length===0) return single(c)||shemao;
+      if(s.cards.length===1) return shemao;
+      return false;
+    },
+    onChange:(s)=>{
+      s.opts=virtualOptions(p,s.cards,{mode:'respond',need}).filter(v=>v.name===need);
+      s.opt=s.opts.find(o=>(o.skill||'')===s.optKey)||s.opts[0]||null;
+      s.optKey=s.opt?(s.opt.skill||''):null;
+    },
+    confirmOk:s=>!!s.opt,
+    buttons:s=> s.opts.length>1 ? s.opts.map(o=>({
+        label:o.skill?`「${o.skill}」`:'原牌', active:s.opt===o,
+        act:st=>{ st.optKey=o.skill||''; }
+      })) : [],
+    cancelLabel:'放弃'
+  });
+  if(r.cancel||!r.ok) return null;
+  return r.opt;
+}
+async function askResponse(p, need, ctx={}){
+  if(p.dead) return null;
+  // 主公技：护驾 / 激将
+  if(!ctx.noLord){
+    if(need==='闪' && has(p,'护驾')) { const c=await lordCall(p,'护驾','wei','闪'); if(c) return c; }
+    if(need==='杀' && has(p,'激将')) { const c=await lordCall(p,'激将','shu','杀'); if(c) return c; }
+  }
+  const opts=respOptions(p,need,ctx);
+  if(!opts.length) return null;
+  if(p.human) return await humanRespond(p,need,ctx);
+  await wait(450);
+  return aiRespond(p,need,ctx,opts);
+}
+async function lordCall(lord, skill, force, need){
+  const helpers=alive().filter(x=>x!==lord&&x.force===force&&respOptions(x,need,{}).length);
+  if(!helpers.length) return null;
+  let go=true;
+  if(lord.human) go=await askYesNo(lord,`是否发动「${skill}」，请求其他${FORCE_TXT[force]}势力角色打出【${need}】？`);
+  if(!go) return null;
+  skl(lord,skill);
+  for(const x of helpers){
+    const c=await askResponse(x,need,{noLord:true,prompt:`主公发动「${skill}」，是否打出【${need}】？`});
+    if(c){ await playCard(x,c); return {name:need,type:'basic',src:[],virtual:true,skill,suit:null,num:0,byOther:x}; }
+  }
+  return null;
+}
+async function playCard(p, v){
+  v.src.forEach(c=>removeFrom(p,c));
+  G.discard.push(...v.src);
+  if(v.src.length){ G.lastCards=v.src.slice(); }
+  log(`${pn(p)} 打出 ${v.skill?`<span class="lg-skill">「${v.skill}」</span>`:''}${cns(v.src)}${v.virtual?` 作为【${v.name}】`:''}`);
+  render(); await wait(260);
+  await lianying(p);
+}
+
+/* ---------- 无懈可击 ---------- */
+async function nullified(v, user, target){
+  let cancelled=false;
+  while(true){
+    let acted=null;
+    for(const x of orderFrom(G.cur||G.players[0])){
+      if(!respOptions(x,'无懈可击',{}).length) continue;
+      const desc=`${user.name} 对 ${target?target.name:'全场'} 使用【${v.name}】` + (cancelled?'（当前已被抵消）':'');
+      let c=null;
+      if(x.human){
+        const want=await askYesNo(x,`${desc}，是否使用【无懈可击】？`);
+        if(want) c=await humanRespond(x,'无懈可击',{prompt:'选择一张【无懈可击】'});
+      }else{
+        if(aiWantNullify(x,v,user,target,cancelled)) c=respOptions(x,'无懈可击',{})[0];
+      }
+      if(c){ await playCard(x,c); cancelled=!cancelled; acted=x;
+             log(`<span class="lg-sys">【${v.name}】${cancelled?'被抵消':'的抵消被抵消'}</span>`); break; }
+    }
+    if(!acted) break;
+  }
+  return cancelled;
+}
+
+/* ============================================================
+   伤害 / 回复 / 濒死 / 死亡
+   ============================================================ */
+async function heal(p,n){
+  if(p.dead) return;
+  p.hp=Math.min(p.maxHp,p.hp+n);
+  log(`${pn(p)} 回复 ${n} 点体力（${p.hp}/${p.maxHp}）`);
+  render(); await wait(200);
+}
+async function loseHp(p,n,src){
+  if(p.dead) return;
+  p.hp-=n;
+  log(`${pn(p)} <span class="lg-dmg">失去 ${n} 点体力</span>（${p.hp}/${p.maxHp}）`);
+  render(); await wait(200);
+  if(p.hp<=0) await dying(p,src);
+}
+async function damage(src, tgt, amt, opts={}){
+  if(tgt.dead||amt<=0) return;
+  tgt.hp-=amt;
+  log(`${src?pn(src)+' 对 ':''}${pn(tgt)} <span class="lg-dmg">造成 ${amt} 点伤害</span>（${tgt.hp}/${tgt.maxHp}）`);
+  render();
+  flashHit(tgt);          // 必须在 render 之后：render 会重建座位节点
+  await wait(340);
+  await afterDamage(src,tgt,amt,opts);
+  if(tgt.hp<=0) await dying(tgt,src);
+}
+async function afterDamage(src, tgt, amt, opts){
+  if(tgt.dead) return;
+  // 奸雄
+  if(has(tgt,'奸雄') && opts.cards && opts.cards.length){
+    const gettable=opts.cards.filter(c=>G.discard.includes(c));
+    if(gettable.length){
+      let go=true;
+      if(tgt.human) go=await askYesNo(tgt,`是否发动「奸雄」获得 ${gettable.map(c=>c.name).join('、')}？`);
+      if(go){ skl(tgt,'奸雄');
+        gettable.forEach(c=>{ const i=G.discard.indexOf(c); if(i>=0)G.discard.splice(i,1); tgt.hand.push(c); });
+        render(); }
+    }
+  }
+  // 反馈
+  if(has(tgt,'反馈') && src && !src.dead && src!==tgt && cardCount(src)>0){
+    let go=true;
+    if(tgt.human) go=await askYesNo(tgt,`是否发动「反馈」获得 ${src.name} 的一张牌？`);
+    if(go){ skl(tgt,'反馈');
+      const card = tgt.human ? await chooseCardOfPlayer(tgt,src,'反馈：选择获得一张牌') : aiPickCardFrom(src);
+      if(card){ await stealCard(src,tgt,card); log(`${pn(tgt)} 获得了 ${pn(src)} 的一张牌`); }
+    }
+  }
+  // 刚烈
+  if(has(tgt,'刚烈') && src && !src.dead && src!==tgt){
+    let go=true;
+    if(tgt.human) go=await askYesNo(tgt,'是否发动「刚烈」？');
+    if(go){ skl(tgt,'刚烈');
+      for(let k=0;k<amt;k++){
+        const c=await doJudge(tgt,'刚烈');
+        if(c.suit==='H'){ log(`判定为红桃，「刚烈」无效`); continue; }
+        let discarded=false;
+        if(src.hand.length>=2){
+          let choose;
+          if(src.human){
+            choose=await overlayChoice('刚烈','夏侯惇发动「刚烈」，请选择：',[
+              {label:'弃置两张手牌',value:'d'},{label:'受到1点伤害',value:'h'}]);
+          }else choose = (src.hp<=1||src.hand.length>4)?'d':(Math.random()<0.6?'d':'h');
+          if(choose==='d'){
+            const cs = src.human ? await pickCardsHuman(src,2,2,'弃置两张手牌') : aiPickDiscards(src,2);
+            await discardOf(src,cs); discarded=true;
+          }
+        }
+        if(!discarded) await damage(tgt,src,1,{});
+      }
+    }
+  }
+  // 遗计
+  if(has(tgt,'遗计')){
+    for(let k=0;k<amt;k++){
+      let go=true;
+      if(tgt.human) go=await askYesNo(tgt,'是否发动「遗计」摸两张牌并分配？');
+      if(!go) break;
+      skl(tgt,'遗计');
+      const cs=drawPile(2); tgt.hand.push(...cs); render();
+      for(const c of cs.slice()){
+        let to;
+        if(tgt.human){
+          to=await pickTargetHuman(tgt,t=>true,`「遗计」：将 ${c.name} 交给哪名角色？（可给自己）`,false);
+        }else{
+          to = alive().filter(x=>attitude(tgt,x)>0).sort((a,b)=>attitude(tgt,b)-attitude(tgt,a))[0]||tgt;
+        }
+        if(to&&to!==tgt){ await stealCard(tgt,to,c); log(`${pn(tgt)}「遗计」将一张牌交给 ${pn(to)}`); }
+      }
+      render();
+    }
+  }
+}
+async function chooseCardOfPlayer(actor, target, prompt){
+  const hand=target.hand, eqs=Object.values(target.eq).filter(Boolean), jd=target.judge;
+  const shown=[...hand.map(()=>({id:0,name:'手牌',suit:'S',num:0,type:'basic',hidden:true})), ...eqs, ...jd];
+  const real=[...hand,...eqs,...jd];
+  if(!real.length) return null;
+  const picked=await overlayPick(prompt, shown, 1, 1,
+    `手牌 ${hand.length} 张（暗置）｜装备 ${eqs.length}｜判定 ${jd.length}`);
+  return real[shown.indexOf(picked[0])];
+}
+async function dying(p, src){
+  if(p.dead) return;
+  log(`<span class="lg-dmg">${p.name} 处于濒死状态！</span>`);
+  for(const x of orderFrom(p)){
+    while(p.hp<=0){
+      let c=null;
+      if(x.human){
+        if(!respOptions(x,'桃',{}).length) break;
+        const want=await askYesNo(x,`${p.name} 濒死，是否使用【桃】？`);
+        if(!want) break;
+        c=await humanRespond(x,'桃',{prompt:'选择一张【桃】'});
+        if(!c) break;
+      }else{
+        if(!aiWantPeach(x,p)) break;
+        const o=respOptions(x,'桃',{}); if(!o.length) break;
+        c=o[0];
+      }
+      await playCard(x,c);
+      let amount=1;
+      if(has(p,'救援') && x!==p && x.force==='wu'){ skl(p,'救援'); amount=2; }
+      await heal(p,amount);
+    }
+    if(p.hp>0) break;
+  }
+  if(p.hp<=0) await die(p,src);
+}
+async function die(p, src){
+  p.dead=true; p.known=true;
+  log(`<span class="lg-dmg">☠ ${p.name}（${p.role}）阵亡</span>`);
+  const cards=allCardsOf(p);
+  cards.forEach(c=>removeFrom(p,c));
+  G.discard.push(...cards);
+  render();
+  if(src && !src.dead && G.mode!=='duel'){
+    if(p.role==='反贼'){ log(`${pn(src)} 击杀反贼，摸三张牌`); drawTo(src,3); }
+    else if(p.role==='忠臣' && src.role==='主公'){
+      log(`主公杀死忠臣，弃置所有牌`);
+      await discardOf(src, allCardsOf(src));
+    }
+  }
+  const w=checkWin();
+  if(w){ G.over=true; throw {win:w}; }
+}
+function checkWin(){
+  if(G.mode==='duel'){
+    if(G.players[0].dead) return '敌将';
+    if(G.players[1].dead) return '主帅';
+    return null;
+  }
+  const lord=G.players.find(p=>p.role==='主公');
+  const rebels=G.players.filter(p=>p.role==='反贼'&&!p.dead);
+  const spies=G.players.filter(p=>p.role==='内奸'&&!p.dead);
+  if(lord.dead){
+    if(rebels.length===0 && spies.length===1 && alive().length===1) return '内奸';
+    return '反贼';
+  }
+  if(rebels.length===0 && spies.length===0) return '主忠';
+  return null;
+}
+
+/* ============================================================
+   使用牌 & 结算
+   ============================================================ */
+function logUse(user, v, targets){
+  const tt=(targets&&targets.length&&!(targets.length===1&&targets[0]===user))
+    ? ' → '+targets.map(pn).join('、') : '';
+  log(`${pn(user)} 使用 ${v.skill?`<span class="lg-skill">「${v.skill}」</span>`:''}${cns(v.src)}${v.virtual?`作为【${v.name}】`:''}${tt}`);
+}
+async function useCard(user, v, targets, opts={}){
+  targets=(targets||[]).slice();
+  v.src.forEach(c=>removeFrom(user,c));
+  if(v.src.length) G.lastCards=v.src.slice();
+  logUse(user,v,targets);
+  render(); await wait(user.human?200:400);
+
+  if(v.type==='equip'){ equipCard(user,v.src[0]); render(); await lianying(user); return; }
+  if(v.name==='乐不思蜀'||v.name==='闪电'){
+    targets[0].judge.push(v.src[0]); render(); await lianying(user); return;
+  }
+  G.discard.push(...v.src);
+  if(v.name==='杀') user.flags.slashCount=(user.flags.slashCount||0)+1;
+  if(has(user,'集智') && v.type==='trick' && !v.virtual){
+    skl(user,'集智'); drawTo(user,1);
+  }
+  await lianying(user);
+  await resolveEffect(user,v,targets,opts);
+  render();
+}
+async function resolveEffect(user, v, targets, opts){
+  switch(v.name){
+    case '杀': await resolveSlash(user,v,targets); break;
+    case '桃': await heal(user,1); break;
+    case '无中生有':
+      if(await nullified(v,user,user)) break;
+      drawTo(user,2); break;
+    case '决斗':{
+      const t=targets[0];
+      if(await nullified(v,user,t)) break;
+      await duel(user,t,v); break;
+    }
+    case '过河拆桥':{
+      const t=targets[0];
+      if(await nullified(v,user,t)) break;
+      if(!cardCount(t)) break;
+      const c = user.human ? await chooseCardOfPlayer(user,t,`【过河拆桥】弃置 ${t.name} 的一张牌`) : aiPickCardFrom(t);
+      if(c){ await discardOf(t,[c]); log(`${pn(user)} 拆掉了 ${pn(t)} 的一张牌`); }
+      break;
+    }
+    case '顺手牵羊':{
+      const t=targets[0];
+      if(await nullified(v,user,t)) break;
+      if(!cardCount(t)) break;
+      const c = user.human ? await chooseCardOfPlayer(user,t,`【顺手牵羊】获得 ${t.name} 的一张牌`) : aiPickCardFrom(t);
+      if(c){ await stealCard(t,user,c); log(`${pn(user)} 获得了 ${pn(t)} 的一张牌`); }
+      break;
+    }
+    case '借刀杀人':{
+      const t=targets[0];
+      if(await nullified(v,user,t)) break;
+      const victims=alive().filter(x=>x!==t&&x!==user&&canTarget(t,{name:'杀'},x));
+      if(!victims.length||!t.eq.weapon) break;
+      let victim;
+      if(user.human) victim=await pickTargetHuman(user,x=>victims.includes(x),`【借刀杀人】：令 ${t.name} 对谁使用【杀】？`,false);
+      else victim=victims.slice().sort((a,b)=>attitude(user,a)-attitude(user,b))[0];
+      if(!victim) break;
+      let sc=null;
+      if(t.human){
+        if(respOptions(t,'杀',{}).length){
+          const yes=await askYesNo(t,`【借刀杀人】：对 ${victim.name} 使用【杀】？否则武器被 ${user.name} 夺取`);
+          if(yes) sc=await humanRespond(t,'杀',{prompt:'选择一张【杀】'});
+        }
+      }else{
+        const o=respOptions(t,'杀',{});
+        if(o.length && attitude(t,victim)<=0) sc=o[0];
+      }
+      if(sc) await useCard(t,sc,[victim]);
+      else{
+        const w=t.eq.weapon;
+        if(w){ removeFrom(t,w); user.hand.push(w); log(`${pn(user)} 夺取了 ${pn(t)} 的武器 ${cn(w)}`); render(); }
+      }
+      break;
+    }
+    case '南蛮入侵': case '万箭齐发':{
+      const need = v.name==='南蛮入侵'?'杀':'闪';
+      for(const t of othersFrom(user)){
+        if(t.dead||user.dead) continue;
+        if(await nullified(v,user,t)) continue;
+        if(t.eq.armor && t.eq.armor.name==='藤甲'){ log(`${pn(t)} 的【藤甲】抵消了【${v.name}】`); continue; }
+        const c=await askResponse(t,need,{prompt:`${user.name} 使用【${v.name}】，请打出【${need}】`});
+        if(c){ if(c.src.length) await playCard(t,c); }
+        else await damage(user,t,1,{cards:v.src});
+      }
+      break;
+    }
+    case '桃园结义':{
+      for(const t of orderFrom(user)){
+        if(t.dead) continue;
+        if(await nullified(v,user,t)) continue;
+        if(t.hp<t.maxHp) await heal(t,1); else log(`${pn(t)} 体力已满`);
+      }
+      break;
+    }
+    case '五谷丰登':{
+      const n=alive().length;
+      const pool=drawPile(n);
+      log(`<span class="lg-sys">五谷丰登亮出：${cns(pool)}</span>`);
+      G.lastCards=pool.slice(); render();
+      for(const t of orderFrom(user)){
+        if(t.dead||!pool.length) continue;
+        if(await nullified(v,user,t)) continue;
+        let c;
+        if(t.human) c=(await overlayPick('五谷丰登 · 选择一张牌',pool,1,1))[0];
+        else c=pool.slice().sort((a,b)=>cardKeepScore(b)-cardKeepScore(a))[0];
+        pool.splice(pool.indexOf(c),1);
+        t.hand.push(c); render();
+        log(`${pn(t)} 取走了${t.human?cn(c):'一张牌'}`);
+        await wait(200);
+      }
+      G.discard.push(...pool); render();
+      break;
+    }
+  }
+}
+async function askDodge(t, ctx){
+  if(!ctx.ignoreArmor && t.eq.armor && t.eq.armor.name==='八卦阵'){
+    let go=true;
+    if(t.human) go=await askYesNo(t,'是否发动【八卦阵】进行判定？');
+    if(go){
+      log(`${pn(t)} 发动【八卦阵】`);
+      const c=await doJudge(t,'八卦阵');
+      if(isRed(c)){ log(`<span class="lg-skill">【八卦阵】判定为红色，视为打出【闪】</span>`); return {src:[],name:'闪',virtual:true}; }
+    }
+  }
+  return await askResponse(t,'闪',ctx);
+}
+async function resolveSlash(user, v, targets, depth){
+  depth=depth||0;
+  for(const t of targets){
+    if(t.dead||user.dead) continue;
+    if(await nullifiedSlashCheck()) {}
+    let unavoidable=false;
+    if(has(user,'铁骑')){
+      let go=true;
+      if(user.human) go=await askYesNo(user,`是否对 ${t.name} 发动「铁骑」？`);
+      if(go){
+        skl(user,'铁骑');
+        const j=await doJudge(user,'铁骑');
+        if(isRed(j)){ unavoidable=true; log(`<span class="lg-skill">「铁骑」生效，${t.name} 不可闪避</span>`); }
+      }
+    }
+    // 雌雄双股剑
+    if(user.eq.weapon && user.eq.weapon.name==='雌雄双股剑' && t.hand.length){
+      let go=true;
+      if(user.human) go=await askYesNo(user,'是否发动【雌雄双股剑】？');
+      if(go){
+        let give=false;
+        if(t.human) give=await askYesNo(t,'【雌雄双股剑】：弃置一张手牌？（否则对方摸一张牌）');
+        else give = t.hand.length>3;
+        if(give){
+          const cs = t.human?await pickCardsHuman(t,1,1,'弃置一张手牌'):aiPickDiscards(t,1);
+          await discardOf(t,cs);
+        } else drawTo(user,1);
+      }
+    }
+    const ignoreArmor = !!(user.eq.weapon && user.eq.weapon.name==='青釭剑');
+    if(!ignoreArmor && t.eq.armor && t.eq.armor.name==='藤甲'){
+      log(`${pn(t)} 的【藤甲】抵消了【杀】`); continue;
+    }
+    if(!ignoreArmor && t.eq.armor && t.eq.armor.name==='仁王盾' && v.suit && isBlack(v)){
+      log(`${pn(t)} 的【仁王盾】使黑色【杀】无效`); continue;
+    }
+    let dodged=false;
+    if(!unavoidable){
+      const need=has(user,'无双')?2:1;
+      let cnt=0;
+      for(let i=0;i<need;i++){
+        const d=await askDodge(t,{ignoreArmor,
+          prompt:`${user.name} 对你使用【杀】${need>1?`（「无双」需 ${need} 张【闪】，已打出 ${i} 张）`:''}，请打出【闪】`});
+        if(!d) break;
+        if(d.src&&d.src.length) await playCard(t,d);
+        cnt++;
+      }
+      dodged=cnt>=need;
+    }
+    if(dodged && user.eq.weapon && user.eq.weapon.name==='贯石斧'){
+      const pool=[...user.hand,...Object.values(user.eq).filter(Boolean)].filter(c=>c!==user.eq.weapon);
+      if(pool.length>=2){
+        let go = user.human ? await askYesNo(user,'是否发动【贯石斧】，弃置两张牌令此【杀】强制命中？')
+                            : (attitude(user,t)<=-2 && user.hand.length>=4);
+        if(go){
+          const cs = user.human ? await pickCardsHuman(user,2,2,'弃置两张牌以发动【贯石斧】') : aiPickDiscards(user,2);
+          if(cs&&cs.length===2){ await discardOf(user,cs); dodged=false; log('<span class="lg-skill">【贯石斧】强制命中！</span>'); }
+        }
+      }
+    }
+    if(!dodged){
+      const amt=1+(user.flags.luoyi?1:0);
+      await damage(user,t,amt,{cards:v.src,slash:true});
+      if(!t.dead && user.eq.weapon && user.eq.weapon.name==='麒麟弓' && (t.eq.horseM||t.eq.horseP)){
+        let go = user.human ? await askYesNo(user,'是否发动【麒麟弓】弃置对方一匹马？') : true;
+        if(go){
+          const horse=t.eq.horseM||t.eq.horseP;
+          await discardOf(t,[horse]); log(`<span class="lg-skill">【麒麟弓】弃置了 ${t.name} 的坐骑</span>`);
+        }
+      }
+    }else if(user.eq.weapon && user.eq.weapon.name==='青龙偃月刀' && !t.dead && depth<3){
+      if(respOptions(user,'杀',{}).length){
+        let go = user.human ? await askYesNo(user,'【青龙偃月刀】：是否再对其使用一张【杀】？')
+                            : (attitude(user,t)<=-2);
+        if(go){
+          const nv = user.human ? await humanRespond(user,'杀',{prompt:'选择一张【杀】'}) : respOptions(user,'杀',{})[0];
+          if(nv){
+            nv.src.forEach(c=>removeFrom(user,c)); G.discard.push(...nv.src);
+            G.lastCards=nv.src.slice();
+            log(`${pn(user)} 因【青龙偃月刀】追加使用 ${cns(nv.src)}${nv.virtual?`作为【杀】`:''} → ${pn(t)}`);
+            render(); await wait(240);
+            await resolveSlash(user,nv,[t],depth+1);
+          }
+        }
+      }
+    }
+  }
+}
+async function nullifiedSlashCheck(){ return false; }
+
+async function duel(user, t, v){
+  let a=t, b=user;
+  let guard=0;
+  while(guard++<12){
+    const need=has(b,'无双')?2:1;
+    let ok=true;
+    for(let i=0;i<need;i++){
+      const c=await askResponse(a,'杀',{duel:true,
+        prompt:`【决斗】${b.name} vs 你${need>1?`（对方「无双」，需 ${need} 张【杀】，已打出 ${i} 张）`:''}，请打出【杀】`});
+      if(!c){ ok=false; break; }
+      if(c.src.length) await playCard(a,c);
+    }
+    if(!ok){
+      const amt=1+((b===user&&user.flags.luoyi)?1:0);
+      await damage(b,a,amt,{cards:v.src,duel:true});
+      return;
+    }
+    const t2=a; a=b; b=t2;
+  }
+}
+
+/* ============================================================
+   回合流程
+   ============================================================ */
+async function runTurn(p){
+  G.cur=p; G.turn++;
+  p.flags={slashCount:0};
+  log(`<hr style="border:0;border-top:1px solid rgba(216,178,92,.35);margin:4px 0">
+       <b class="lg-sys">◆ 第 ${G.turn} 回合 · ${p.name}${p.human?'(你)':''} 的回合</b>`);
+  render();
+  await phasePrepare(p); if(p.dead) return;
+  await phaseJudge(p);   if(p.dead) return;
+  await phaseDraw(p);    if(p.dead) return;
+  if(!p.flags.skipPlay) await phasePlay(p);
+  if(p.dead) return;
+  await phaseDiscard(p);
+  G.cur=null; render();
+}
+async function phasePrepare(p){
+  if(has(p,'观星')){
+    let go=true;
+    if(p.human) go=await askYesNo(p,'是否发动「观星」？');
+    if(go){
+      skl(p,'观星');
+      const top=drawPile(5);
+      if(p.human){
+        const keep=await overlayPick('观星 · 选择置于牌堆顶的牌',top,0,5,'未选中的牌将置于牌堆底（选中者后选的更先摸到）');
+        const bottom=top.filter(c=>!keep.includes(c));
+        G.deck.unshift(...bottom);
+        G.deck.push(...keep);
+      }else{
+        const sorted=top.slice().sort((a,b)=>cardKeepScore(a)-cardKeepScore(b));
+        const keep=sorted.slice(2), bottom=sorted.slice(0,2);
+        G.deck.unshift(...bottom); G.deck.push(...keep);
+      }
+      render();
+    }
+  }
+  if(has(p,'洛神')){
+    let guard=0;
+    while(guard++<8){
+      let go=true;
+      if(p.human) go=await askYesNo(p,'是否发动「洛神」进行判定？');
+      if(!go) break;
+      skl(p,'洛神');
+      const c=await doJudge(p,'洛神');
+      if(isBlack(c)){
+        const i=G.discard.indexOf(c);
+        if(i>=0){ G.discard.splice(i,1); p.hand.push(c); }
+        log(`${pn(p)} 「洛神」获得 ${cn(c)}`); render();
+      } else break;
+    }
+  }
+}
+async function phaseJudge(p){
+  for(let i=p.judge.length-1;i>=0;i--){
+    const c=p.judge[i];
+    p.judge.splice(i,1); render();
+    const v={name:c.name,type:'trick',sub:'delay',src:[c],suit:c.suit,num:c.num};
+    if(await nullified(v,p,p)){ G.discard.push(c); render(); continue; }
+    if(c.name==='闪电'){
+      const j=await doJudge(p,'闪电');
+      if(j.suit==='S'&&j.num>=2&&j.num<=9){
+        G.discard.push(c); render();
+        log('<span class="lg-dmg">⚡ 闪电生效！</span>');
+        await damage(null,p,3,{thunder:true});
+        if(p.dead) return;
+      }else{
+        const nx=orderFrom(p).find(x=>x!==p&&!x.judge.some(k=>k.name==='闪电'));
+        if(nx){ nx.judge.push(c); log(`闪电移动到 ${pn(nx)} 的判定区`); }
+        else G.discard.push(c);
+        render();
+      }
+    }else{
+      const j=await doJudge(p,'乐不思蜀');
+      G.discard.push(c); render();
+      if(j.suit!=='H'){ p.flags.skipPlay=true; log(`${pn(p)} <span class="lg-sys">跳过出牌阶段</span>`); }
+      else log(`${pn(p)} 摆脱了【乐不思蜀】`);
+    }
+  }
+}
+async function phaseDraw(p){
+  let n=2;
+  if(has(p,'突袭')){
+    const cand=alive().filter(x=>x!==p&&x.hand.length);
+    if(cand.length){
+      let go = p.human ? await askYesNo(p,'是否发动「突袭」，放弃摸牌改为获得至多两名角色各一张手牌？')
+                       : (cand.filter(x=>x.hand.length>=2).length>=2);
+      if(go){
+        skl(p,'突袭');
+        let picks=[];
+        if(p.human){
+          const r=await UI.start({
+            prompt:'「突袭」：选择至多两名有手牌的角色',
+            targetSelectable:t=>t!==p&&!t.dead&&t.hand.length>0,
+            maxTargets:2, confirmOk:s=>s.targets.length>=1
+          });
+          picks=r.targets||[];
+        }else{
+          picks=cand.slice().sort((a,b)=>b.hand.length-a.hand.length).slice(0,2);
+        }
+        for(const x of picks){
+          if(!x.hand.length) continue;
+          const c=rnd(x.hand);
+          await stealCard(x,p,c);
+          log(`${pn(p)}「突袭」获得 ${pn(x)} 的一张手牌`);
+        }
+        render(); return;
+      }
+    }
+  }
+  if(has(p,'英姿')){ skl(p,'英姿'); n++; }
+  if(has(p,'裸衣')){
+    let go = p.human ? await askYesNo(p,'是否发动「裸衣」，少摸一张牌换取本回合【杀】/【决斗】伤害+1？')
+                     : (p.hand.length>=2 && p.hp>=2);
+    if(go){ skl(p,'裸衣'); n--; p.flags.luoyi=true; }
+  }
+  if(G.mode==='duel' && G.turn===1){ n--; log('<span class="lg-sys">单挑规则：先手首回合少摸一张牌</span>'); }
+  drawTo(p,Math.max(0,n));
+}
+async function phasePlay(p){
+  log(`<span class="lg-sys">— ${p.name} 出牌阶段 —</span>`);
+  if(p.human) await humanPlayPhase();
+  else await aiPlayPhase(p);
+}
+async function phaseDiscard(p){
+  if(has(p,'克己') && (p.flags.slashCount||0)===0 && p.hand.length>p.hp){
+    let go = p.human ? await askYesNo(p,'是否发动「克己」跳过弃牌阶段？') : true;
+    if(go){ skl(p,'克己'); return; }
+  }
+  const over=p.hand.length-p.hp;
+  if(over<=0) return;
+  let cs;
+  if(p.human) cs=await pickCardsHuman(p,over,over,`弃牌阶段：请弃置 ${over} 张手牌`);
+  else cs=aiPickDiscards(p,over);
+  await discardOf(p,cs);
+}
+
+/* ============================================================
+   人类出牌阶段
+   ============================================================ */
+function activeSkills(p){
+  const out=[];
+  if(has(p,'仁德')&&p.hand.length&&alive().length>1) out.push('仁德');
+  if(has(p,'制衡')&&!p.flags.zhiheng&&(p.hand.length||Object.values(p.eq).filter(Boolean).length)) out.push('制衡');
+  if(has(p,'苦肉')&&p.hp>=1) out.push('苦肉');
+  if(has(p,'青囊')&&!p.flags.qingnang&&p.hand.length&&alive().some(x=>x.hp<x.maxHp)) out.push('青囊');
+  return out;
+}
+async function humanPlayPhase(){
+  const m=me();
+  let guard=0;
+  while(!G.over && !m.dead && guard++<80){
+    const r=await UI.start({
+      prompt:s=>{
+        if(!s.cards.length) return '出牌阶段：点击手牌使用，或发动技能';
+        if(!s.opt) return '所选的牌无法在此时使用';
+        const tr=s.tr||{min:0,max:0};
+        return `使用【${s.opt.name}】${s.opt.skill?`（「${s.opt.skill}」）`:''}` +
+               (tr.max?`，请选择目标（${s.targets.length}/${tr.max}）`:'');
+      },
+      maxCards:2,
+      cardSelectable:(c,s)=>{
+        if(s.cards.length===0)
+          return virtualOptions(m,[c],{mode:'play'}).some(v=>playableInPhase(m,v)) ||
+                 (m.eq.weapon&&m.eq.weapon.name==='丈八蛇矛'&&m.hand.length>=2);
+        if(s.cards.length===1)
+          return m.eq.weapon&&m.eq.weapon.name==='丈八蛇矛'&&m.hand.includes(c)&&m.hand.includes(s.cards[0]);
+        return false;
+      },
+      onChange:s=>{
+        s.opts=virtualOptions(m,s.cards,{mode:'play'}).filter(v=>playableInPhase(m,v));
+        s.opt=s.opts.find(o=>(o.skill||'')===s.optKey)||s.opts[0]||null;
+        s.optKey=s.opt?(s.opt.skill||''):null;
+        s.tr=s.opt?targetRange(m,s.opt):{min:0,max:0};
+        s.targets=s.targets.filter(t=>s.opt&&canTarget(m,s.opt,t));
+      },
+      maxTargets:s=>(s.tr?s.tr.max:0),
+      targetSelectable:(t,s)=>!!(s.opt&&canTarget(m,s.opt,t)),
+      confirmOk:s=>{
+        if(!s.opt) return false;
+        const tr=s.tr||{min:0,max:0};
+        return s.targets.length>=tr.min && s.targets.length<=tr.max;
+      },
+      confirmLabel:'使用',
+      buttons:s=>{
+        const bs=[];
+        if(s.opts&&s.opts.length>1)
+          for(const o of s.opts) bs.push({label:o.skill?`「${o.skill}」`:'原牌',active:s.opt===o,act:st=>{st.optKey=o.skill||'';}});
+        if(!s.cards.length)
+          for(const sk of activeSkills(m)) bs.push({label:`「${sk}」`,value:'SK:'+sk});
+        return bs;
+      },
+      cancelLabel:'结束出牌阶段'
+    });
+    if(r.cancel) return;
+    if(r.btn && String(r.btn).startsWith('SK:')){ await humanSkill(m,String(r.btn).slice(3)); continue; }
+    if(!r.ok||!r.opt) continue;
+    let targets=r.targets;
+    const tr=targetRange(m,r.opt);
+    if(tr.max===0) targets=[m];
+    await useCard(m,r.opt,targets);
+    render();
+  }
+}
+async function humanSkill(p, sk){
+  if(sk==='仁德'){
+    const cs=await pickCardsHuman(p,1,p.hand.length,'「仁德」：选择要交给其他角色的手牌',true);
+    if(!cs||!cs.length) return;
+    const t=await pickTargetHuman(p,x=>x!==p,'「仁德」：将这些牌交给谁？',true);
+    if(!t){ return; }
+    skl(p,'仁德');
+    for(const c of cs) await stealCard(p,t,c);
+    log(`${pn(p)} 将 ${cs.length} 张牌交给了 ${pn(t)}`);
+  }
+  if(sk==='制衡'){
+    const cs=await pickCardsHuman(p,1,p.hand.length,'「制衡」：选择要弃置的手牌',true);
+    if(!cs||!cs.length) return;
+    skl(p,'制衡'); p.flags.zhiheng=true;
+    await discardOf(p,cs); drawTo(p,cs.length);
+  }
+  if(sk==='苦肉'){
+    skl(p,'苦肉');
+    await loseHp(p,1,null);
+    if(!p.dead) drawTo(p,2);
+  }
+  if(sk==='青囊'){
+    const cs=await pickCardsHuman(p,1,1,'「青囊」：弃置一张手牌',true);
+    if(!cs||!cs.length) return;
+    const t=await pickTargetHuman(p,x=>x.hp<x.maxHp,'「青囊」：令哪名已受伤角色回复1点体力？',true);
+    if(!t) return;
+    skl(p,'青囊'); p.flags.qingnang=true;
+    await discardOf(p,cs); await heal(t,1);
+  }
+  render();
+}
+
+/* ============================================================
+   AI
+   ============================================================ */
+function attitude(a,b){
+  if(a===b) return 3;
+  if(G.mode==='duel') return -4;
+  const rebelsAlive=G.players.filter(p=>p.role==='反贼'&&!p.dead).length;
+  switch(a.role){
+    case '主公': return b.role==='反贼'?-3:(b.role==='忠臣'?2:(rebelsAlive>0?0:-3));
+    case '忠臣': return b.role==='反贼'?-3:((b.role==='主公'||b.role==='忠臣')?2:(rebelsAlive>0?-1:-3));
+    case '反贼': return b.role==='主公'?-4:(b.role==='反贼'?2:-2);
+    case '内奸':
+      if(b.role==='反贼') return -3;
+      if(b.role==='主公') return rebelsAlive>0?0:-4;
+      return -1;
+  }
+  return 0;
+}
+const aiEnemies=p=>alive().filter(x=>x!==p&&attitude(p,x)<0);
+const aiFriends=p=>alive().filter(x=>x!==p&&attitude(p,x)>0);
+
+function cardKeepScore(c){
+  switch(c.name){
+    case '桃': return 10;
+    case '无懈可击': return 7;
+    case '闪': return 6;
+    case '杀': return 5;
+  }
+  if(c.type==='equip') return c.sub==='armor'?7:(c.sub==='weapon'?6:5);
+  if(['无中生有','五谷丰登','桃园结义'].includes(c.name)) return 6;
+  return 4;
+}
+function aiPickDiscards(p,n){
+  return p.hand.slice().sort((a,b)=>cardKeepScore(a)-cardKeepScore(b)).slice(0,n);
+}
+function aiPickCardFrom(t){
+  return t.eq.armor||t.eq.weapon||t.eq.horseM||t.eq.horseP||(t.hand.length?rnd(t.hand):null);
+}
+function aiGuicai(x, p, c, reason){
+  if(!x.hand.length) return null;
+  const att=attitude(x,p);
+  const spare=x.hand.slice().sort((a,b)=>cardKeepScore(a)-cardKeepScore(b));
+  const cheap=spare.find(k=>cardKeepScore(k)<=4);
+  if(!cheap) return null;
+  if(reason==='闪电'){
+    const bad = c.suit==='S'&&c.num>=2&&c.num<=9;
+    if(bad&&att>0 && !(cheap.suit==='S'&&cheap.num>=2&&cheap.num<=9)) return cheap;
+    if(!bad&&att<0){ const hit=spare.find(k=>k.suit==='S'&&k.num>=2&&k.num<=9); if(hit) return hit; }
+    return null;
+  }
+  if(reason==='乐不思蜀'){
+    if(c.suit==='H'&&att<0){ const bl=spare.find(k=>k.suit!=='H'); if(bl) return bl; }
+    if(c.suit!=='H'&&att>0){ const h=spare.find(k=>k.suit==='H'); if(h) return h; }
+    return null;
+  }
+  return null;
+}
+function aiRespond(p, need, ctx, opts){
+  const score=v=>{
+    let s=v.src.reduce((a,c)=>a+cardKeepScore(c),0);
+    if(v.virtual) s+=2;
+    s+=v.src.length*2;
+    return s;
+  };
+  const sorted=opts.slice().sort((a,b)=>score(a)-score(b));
+  if(need==='杀'&&ctx.duel){
+    // 决斗时若血量充足且手牌吃紧，可放弃
+    if(p.hp>2 && sorted.length===1 && score(sorted[0])>7 && Math.random()<0.35) return null;
+  }
+  return sorted[0];
+}
+function aiWantPeach(x, dyingP){
+  if(!respOptions(x,'桃',{}).length) return false;
+  if(x===dyingP) return true;
+  return attitude(x,dyingP)>0;
+}
+const HARMFUL=['杀','决斗','南蛮入侵','万箭齐发','顺手牵羊','过河拆桥','乐不思蜀','闪电','借刀杀人'];
+function aiWantNullify(x, v, user, target, cancelled){
+  if(!target) return false;
+  const harmful=HARMFUL.includes(v.name);
+  const att=attitude(x,target);
+  let want;
+  if(harmful) want = att>0 || target===x;
+  else want = att<0 && target!==x;
+  if(cancelled) want=!want;
+  if(!want) return false;
+  // 价值判断：只为重要目标出无懈
+  if(harmful && target!==x && Math.random()<0.3) return false;
+  if(!harmful && Math.random()<0.5) return false;
+  return true;
+}
+function aiPlays(p, name){
+  const out=[];
+  for(const c of p.hand)
+    for(const v of virtualOptions(p,[c],{mode:'play'}))
+      if(v.name===name) out.push(v);
+  if(name==='杀'&&p.eq.weapon&&p.eq.weapon.name==='丈八蛇矛'&&p.hand.length>=2)
+    out.push(vcard('杀',[p.hand[0],p.hand[1]],'丈八蛇矛'));
+  return out.sort((a,b)=>
+    (a.virtual?1:0)-(b.virtual?1:0) ||
+    a.src.reduce((s,c)=>s+cardKeepScore(c),0)-b.src.reduce((s,c)=>s+cardKeepScore(c),0));
+}
+function aiAction(p){
+  const enemies=aiEnemies(p), friends=aiFriends(p);
+  const need=p.maxHp-p.hp;
+
+  if(has(p,'苦肉')&&p.hp>=3&&p.hand.length<=2) return {type:'skill',sk:'苦肉'};
+  if(has(p,'制衡')&&!p.flags.zhiheng){
+    const junk=p.hand.filter(c=>cardKeepScore(c)<=4);
+    if(junk.length>=2) return {type:'skill',sk:'制衡',cards:junk};
+  }
+  if(need>0&&p.hp<=2){
+    const t=aiPlays(p,'桃')[0];
+    if(t) return {v:t,targets:[p]};
+  }
+  // 装备
+  for(const c of p.hand){
+    if(c.type!=='equip') continue;
+    if(c.sub==='weapon'){
+      const cur=p.eq.weapon?WEAPON_RANGE[p.eq.weapon.name]:0;
+      if((WEAPON_RANGE[c.name]||1)>cur) return {v:vcard(c.name,[c]),targets:[p]};
+    }else if(!p.eq[c.sub]) return {v:vcard(c.name,[c]),targets:[p]};
+  }
+  const wu=aiPlays(p,'无中生有')[0];
+  if(wu) return {v:wu,targets:[p]};
+
+  if(need>0 && !(G.mode==='duel' && enemies[0] && enemies[0].hp<enemies[0].maxHp)){
+    const ty=aiPlays(p,'桃园结义')[0]; if(ty) return {v:ty,targets:[]};
+  }
+  const wg=aiPlays(p,'五谷丰登')[0];
+  if(wg && friends.length+1>=enemies.length) return {v:wg,targets:[]};
+
+  // 乐不思蜀
+  const le=aiPlays(p,'乐不思蜀')[0];
+  if(le){
+    const t=enemies.filter(x=>canTarget(p,le,x)).sort((a,b)=>b.hand.length-a.hand.length)[0];
+    if(t) return {v:le,targets:[t]};
+  }
+  // 顺手牵羊 / 过河拆桥
+  const sh=aiPlays(p,'顺手牵羊')[0];
+  if(sh){
+    const t=enemies.filter(x=>canTarget(p,sh,x)).sort((a,b)=>cardCount(b)-cardCount(a))[0];
+    if(t) return {v:sh,targets:[t]};
+  }
+  const gh=aiPlays(p,'过河拆桥')[0];
+  if(gh){
+    const t=enemies.filter(x=>canTarget(p,gh,x)).sort((a,b)=>cardCount(b)-cardCount(a))[0];
+    if(t) return {v:gh,targets:[t]};
+  }
+  // 借刀杀人
+  const jd=aiPlays(p,'借刀杀人')[0];
+  if(jd){
+    const t=enemies.filter(x=>canTarget(p,jd,x))[0];
+    if(t) return {v:jd,targets:[t]};
+  }
+  // AOE
+  if(p.hp>=2 && enemies.length>friends.length){
+    const nm=aiPlays(p,'南蛮入侵')[0]; if(nm) return {v:nm,targets:[]};
+    const wj=aiPlays(p,'万箭齐发')[0]; if(wj) return {v:wj,targets:[]};
+  }
+  // 决斗
+  const du=aiPlays(p,'决斗')[0];
+  if(du){
+    const dsc=x=>x.hp+x.hand.length+attitude(p,x)*2;
+    const t=enemies.filter(x=>canTarget(p,du,x)).sort((a,b)=>dsc(a)-dsc(b))[0];
+    if(t && p.hand.length>=2) return {v:du,targets:[t]};
+  }
+  // 杀
+  if((p.flags.slashCount||0)<slashLimit(p)){
+    const sl=aiPlays(p,'杀');
+    for(const v of sl){
+      const cand=enemies.filter(x=>canTarget(p,v,x));
+      if(!cand.length) continue;
+      const sc=x=>x.hp*2+x.hand.length+attitude(p,x)*3;
+      const t=cand.sort((a,b)=>sc(a)-sc(b))[0];
+      const tr=targetRange(p,v);
+      const targets=tr.max>1?cand.slice(0,tr.max):[t];
+      return {v,targets};
+    }
+  }
+  // 青囊
+  if(has(p,'青囊')&&!p.flags.qingnang&&p.hand.length>1){
+    const t=[p,...friends].filter(x=>x.hp<x.maxHp).sort((a,b)=>a.hp-b.hp)[0];
+    if(t) return {type:'skill',sk:'青囊',target:t};
+  }
+  // 仁德
+  if(has(p,'仁德')&&friends.length&&p.hand.length>p.hp+1){
+    const give=aiPickDiscards(p,p.hand.length-p.hp);
+    const t=friends.sort((a,b)=>a.hand.length-b.hand.length)[0];
+    if(give.length&&t) return {type:'skill',sk:'仁德',cards:give,target:t};
+  }
+  return null;
+}
+async function aiSkill(p, act){
+  if(act.sk==='苦肉'){ skl(p,'苦肉'); await loseHp(p,1,null); if(!p.dead) drawTo(p,2); }
+  if(act.sk==='制衡'){ skl(p,'制衡'); p.flags.zhiheng=true; await discardOf(p,act.cards); drawTo(p,act.cards.length); }
+  if(act.sk==='青囊'){
+    skl(p,'青囊'); p.flags.qingnang=true;
+    await discardOf(p,aiPickDiscards(p,1)); await heal(act.target,1);
+  }
+  if(act.sk==='仁德'){
+    skl(p,'仁德');
+    for(const c of act.cards) await stealCard(p,act.target,c);
+    log(`${pn(p)} 将 ${act.cards.length} 张牌交给了 ${pn(act.target)}`);
+  }
+  render();
+}
+async function aiPlayPhase(p){
+  let guard=0;
+  while(guard++<40 && !G.over && !p.dead){
+    const act=aiAction(p);
+    if(!act) break;
+    await wait(650);                       // 思考
+    if(act.type==='skill'){ await aiSkill(p,act); }
+    else await useCard(p,act.v,act.targets);
+    await wait(320);                       // 结算后停顿
+  }
+  await wait(260);
+}
+
+/* ============================================================
+   开局 / 主循环 / 结算
+   ============================================================ */
+function startGame(chosen){
+  const pool=shuffle(GENERALS.filter(g=>g!==chosen));
+  G.mode=MODE;
+  if(MODE==='duel'){
+    G.players=[mkPlayer(0,chosen,'主帅',true), mkPlayer(1,pool[0],'敌将',false)];
+    for(const p of G.players){ p.maxHp+=1; p.hp=p.maxHp; p.known=true; }
+  }else{
+    const roles=shuffle(['忠臣','反贼','反贼','内奸']);
+    G.players=[mkPlayer(0,chosen,'主公',true)];
+    for(let i=1;i<5;i++) G.players.push(mkPlayer(i,pool[i-1],roles[i-1],false));
+  }
+  G.deck=buildDeck(); G.discard=[]; G.turn=0; G.over=false; G.lastCards=[];
+  for(const p of G.players) p.hand=drawPile(4);
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  render();
+  if(MODE==='duel'){
+    const foe=G.players[1];
+    log(`<b class="lg-sys">单挑开始！你的对手是 ${foe.name}（${FORCE_TXT[foe.force]}，${foe.maxHp} 体力）。</b>`);
+    log('<span class="lg-sys">双方体力上限 +1，你先手且首回合少摸一张牌。击杀对方即获胜。</span>');
+  }else{
+    log('<b class="lg-sys">游戏开始！你是主公，请找出两名反贼与一名内奸。</b>');
+    log('<span class="lg-sys">身份分布：主公1 · 忠臣1 · 反贼2 · 内奸1。角色阵亡时才会亮明身份。</span>');
+  }
+  mainLoop();
+}
+async function mainLoop(){
+  try{
+    let idx=0, guard=0;
+    while(!G.over && guard++<600){
+      const p=G.players[idx];
+      if(!p.dead) await runTurn(p);
+      idx=(idx+1)%G.players.length;
+      if(!alive().length) break;
+    }
+  }catch(e){
+    if(e && e.win) await endGame(e.win);
+    else{ console.error(e); log(`<span class="lg-dmg">运行错误：${e&&e.message?e.message:e}</span>`); }
+  }
+}
+async function endGame(win){
+  G.over=true;
+  const m=me();
+  const youWin = G.mode==='duel' ? win==='主帅'
+    : ((win==='主忠'&&(m.role==='主公'||m.role==='忠臣')) || (win===m.role));
+  const subtitle = G.mode==='duel'
+    ? (win==='主帅'?`你击败了 ${G.players[1].name}`:`你被 ${G.players[1].name} 击败了`)
+    : (win==='主忠'?'主公与忠臣获胜':(win==='反贼'?'反贼获胜':'内奸获胜'));
+  const list=G.players.map(p=>
+    `<div>${p.name} — <b style="color:var(--gold)">${p.role}</b> ${p.dead?'（阵亡）':`（存活 ${p.hp}/${p.maxHp}）`}</div>`).join('');
+  const ov=document.getElementById('overlay'), box=document.getElementById('overlayBox');
+  ov.classList.remove('hidden');
+  box.innerHTML=`<h2 style="color:${youWin?'#ffd76a':'#ff9c8a'}">${youWin?'胜 利':'败 北'}</h2>
+    <div class="oline" style="margin-bottom:12px">${subtitle}</div>
+    <div class="oline">${list}</div>
+    <div style="margin-top:18px"><button class="primary" onclick="location.reload()">再来一局</button></div>`;
+}
+
+/* ---------- 模式 / 选将界面 ---------- */
+let MODE='identity';
+function showMode(){
+  document.getElementById('generalPick').innerHTML='';
+  document.getElementById('pickTip').classList.add('hidden');
+  document.getElementById('modeTip').textContent='请 选 择 游 戏 模 式';
+  const box=document.getElementById('modeBox');
+  box.innerHTML=`
+    <div class="mcard" data-m="identity">
+      <div class="mname">身份局 · 五人</div>
+      <div class="mdesc">主公 1 · 忠臣 1 · 反贼 2 · 内奸 1。你固定为主公，体力上限 +1，
+      需在四名电脑中辨认并击杀两名反贼与一名内奸。经典玩法，一局约 15–30 分钟。</div>
+    </div>
+    <div class="mcard" data-m="duel">
+      <div class="mname">单挑 · 一对一</div>
+      <div class="mdesc">你与一名敌将正面交锋。双方体力上限 +1，你先手且首回合少摸一张牌以平衡先手优势。
+      先击杀对方者获胜。节奏快，一局约 5 分钟。</div>
+    </div>`;
+  box.querySelectorAll('.mcard').forEach(el=>{
+    el.onclick=()=>{ MODE=el.dataset.m; showPick(); };
+  });
+}
+function showPick(){
+  document.getElementById('modeBox').innerHTML='';
+  document.getElementById('modeTip').textContent =
+    MODE==='duel' ? '单 挑 模 式' : '身 份 局 · 你 是 主 公';
+  document.getElementById('pickTip').classList.remove('hidden');
+  const cand=shuffle(GENERALS.slice()).slice(0,5);
+  const box=document.getElementById('generalPick');
+  box.innerHTML=cand.map((g,i)=>`
+    <div class="gcard" data-i="${i}">
+      <div class="gname">${g.n}</div>
+      <div class="gmeta">${FORCE_TXT[g.f]} · ${g.hp+1} 体力</div>
+      <div class="gskill">${g.sk.map(s=>`<b>${s[0]}</b>：${s[1]}`).join('<br>')}</div>
+    </div>`).join('');
+  box.querySelectorAll('.gcard').forEach(el=>{
+    el.onclick=()=>startGame(cand[+el.dataset.i]);
+  });
+}
+showMode();
+
+</script>
+</body>
+</html>
